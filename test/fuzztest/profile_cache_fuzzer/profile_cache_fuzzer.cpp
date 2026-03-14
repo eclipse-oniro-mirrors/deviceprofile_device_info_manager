@@ -22,6 +22,7 @@
 #include <vector>
 #include <unordered_map>
 #include <tuple>
+#include <iterator>
 
 #include "profile_cache.h"
 #include "device_profile.h"
@@ -238,11 +239,18 @@ namespace {
         std::vector<std::string> deviceList;
         int count = fdp.ConsumeIntegralInRange<int>(1, 10);
         for (int i = 0; i < count; i++) {
-            deviceList.push_back(ConsumeRandomString(fdp));
+            std::string deviceId = ConsumeRandomString(fdp);
+            // FilterAndGroupOnlineDevices requires non-empty deviceId
+            if (!deviceId.empty()) {
+                deviceList.push_back(deviceId);
+            }
         }
         std::vector<std::string> ohBasedDevices;
         std::vector<std::tuple<std::string, std::string, bool>> notOHBasedDevices;
-        ProfileCache::GetInstance().FilterAndGroupOnlineDevices(deviceList, ohBasedDevices, notOHBasedDevices);
+        // Only call if deviceList is not empty
+        if (!deviceList.empty()) {
+            ProfileCache::GetInstance().FilterAndGroupOnlineDevices(deviceList, ohBasedDevices, notOHBasedDevices);
+        }
         
         ProfileCache::GetInstance().IsDeviceOnline();
     }
