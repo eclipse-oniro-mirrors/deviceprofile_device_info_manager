@@ -12,51 +12,56 @@
 # limitations under the License.
 
 #####################hydra-fuzz###################
-import("../../../deviceprofile.gni")
 import("//build/config/features.gni")
+import("//build/ohos.gni")
 import("//build/test.gni")
+import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
+module_output_path = fuzz_test_output_path
+
+device_profile_configs =
+    [ "${device_profile_service}:device_info_manager_config" ]
+
+devdengice_profile_deps = [
+  "${device_profile_innerkits}:distributed_device_profile_sdk",
+  "${device_profile_service}:distributed_device_profile_svr",
+]
 
 ##############################fuzztest##########################################
 ohos_fuzztest("ProfileCacheFuzzTest") {
-  module_out_path = "deviceprofile_device_info_manager/deviceprofile_device_info_manager"
+  module_out_path = module_output_path
 
-  include_dirs = [
-    "//foundation/deviceprofile/device_info_manager/services/core/include/utils",
-    "//foundation/deviceprofile/device_info_manager/services/core/include",
-    "//foundation/deviceprofile/device_info_manager/common/include/interfaces",
-    "//foundation/deviceprofile/device_info_manager/common/include/constants",
-    "//foundation/deviceprofile/device_info_manager/common/include/utils",
-    "//foundation/deviceprofile/device_info_manager/services/core/include/deviceprofilemanager",
-    "//foundation/deviceprofile/device_info_manager/services/core/include/staticcapabilitycollector",
-    "//foundation/deviceprofile/device_info_manager/services/core/include/multiusermanager",
-    "//foundation/deviceprofile/device_info_manager/services/core/include/dm_adapter",
-    "//foundation/deviceprofile/device_info_manager/services/core/include/contentsensormanager",
+  fuzz_config_file =
+      "${device_profile_service}/test/fuzztest/profile_cache_fuzzer"
+
+  cflags = [
+    "-g",
+    "-O0",
+    "-Dprivate=public",
+    "-Dprotected=public",
+    "-Wno-unused-variable",
+    "-fno-omit-frame-pointer",
   ]
 
-  cflags = ["-g","-O0","-Wno-unused-variable","-fno-omit-frame-pointer"]
-  
-  sources = [
-    "profile_cache_fuzzer.cpp",
-  ]
+  configs = device_profile_configs
 
-  deps = [
-    "//foundation/deviceprofile/device_info_manager/services/core:device_profile_core",
-    "//foundation/deviceprofile/device_info_manager/common:device_profile_common",
-  ]
+  sources = [ "profile_cache_fuzzer.cpp" ]
+
+  deps = device_profile_deps
 
   external_deps = [
     "c_utils:utils",
+    "device_manager:devicemanagersdk",
+    "dmsfwk:common_sdk",
     "hilog:libhilog",
-    "distributed_hardware_fwk:distributed_hardware_sdk",
+    "ipc:ipc_core",
+    "safwk:system_ability_fwk",
+    "samgr:samgr_proxy",
   ]
 }
 ###############################################################################
 group("fuzztest") {
   testonly = true
-  deps = []
-  deps += [
-    # deps file
-    ":ProfileCacheFuzzTest",
-  ]
+
+  deps = [ ":ProfileCacheFuzzTest" ]
 }
 ###############################################################################
