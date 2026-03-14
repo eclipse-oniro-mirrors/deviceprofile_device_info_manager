@@ -21,7 +21,15 @@ module_output_path = fuzz_test_output_path
 device_profile_include_dirs = [
   "//foundation/deviceprofile/device_info_manager/services/core/include",
   "//foundation/deviceprofile/device_info_manager/services/core/include/deviceprofilemanager",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/deviceprofilemanager/listener",
   "//foundation/deviceprofile/device_info_manager/services/core/include/utils",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/persistenceadapter",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/persistenceadapter/kvadapter",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/persistenceadapter/rdbadapter",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/multiusermanager",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/profiledatamanager",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/permissionmanager",
+  "//foundation/deviceprofile/device_info_manager/services/core/include/trustprofilemanager",
   "//foundation/deviceprofile/device_info_manager/common/include/constants",
   "//foundation/deviceprofile/device_info_manager/common/include/interfaces",
   "//foundation/deviceprofile/device_info_manager/common/include/utils",
@@ -64,7 +72,7 @@ ohos_fuzztest("DeviceProfileManagerFuzzTest") {
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
     "relational_store:native_rdb",
-    "distributed_kv_data:distributedkvstore",
+    "kv_store:distributeddata_inner",
   ]
 }
 ###############################################################################

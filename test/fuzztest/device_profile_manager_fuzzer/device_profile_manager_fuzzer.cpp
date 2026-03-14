@@ -35,7 +35,6 @@ namespace {
     constexpr size_t MIN_DATA_SIZE = 10;
     constexpr size_t MAX_STRING_LEN = 256;
     constexpr uint32_t OPERATION_COUNT = 30;
-    constexpr int32_t DEFAULT_USER_ID = 0;
 
     std::string ConsumeRandomString(FuzzedDataProvider& fdp, size_t maxLen = MAX_STRING_LEN)
     {
