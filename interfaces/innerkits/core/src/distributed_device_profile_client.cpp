@@ -66,6 +66,7 @@ sptr<IDistributedDeviceProfile> DistributedDeviceProfileClient::LoadDeviceProfil
         return nullptr;
     }
 
+    HILOGI("start LoadSystemAbility");
     int32_t ret = samgrProxy->LoadSystemAbility(DISTRIBUTED_DEVICE_PROFILE_SA_ID, loadCallback);
     int32_t stageRes = (ret == ERR_OK) ?
         static_cast<int32_t>(StageRes::STAGE_IDLE) : static_cast<int32_t>(StageRes::STAGE_FAIL);
@@ -76,13 +77,15 @@ sptr<IDistributedDeviceProfile> DistributedDeviceProfileClient::LoadDeviceProfil
     }
     {
         std::unique_lock<std::mutex> lock(serviceLock_);
-        auto waitStatus = proxyConVar_.wait_for(lock, std::chrono::milliseconds(LOAD_SA_TIMEOUT_MS),
-            [this]() { return dpProxy_ != nullptr; });
-        if (waitStatus && dpProxy_ != nullptr) {
-            HILOGE("Get profile Service success!");
+        proxyConVar_.wait_for(lock, std::chrono::milliseconds(LOAD_SA_TIMEOUT_MS),
+            [this]() { return loadSystemAbilityFinish_; });
+        loadSystemAbilityFinish_ = false;
+        if (dpProxy_ != nullptr) {
+            HILOGI("Get profile Service success!");
             return dpProxy_;
         }
     }
+    HILOGE("Get profile Service failed!");
     return nullptr;
 }
 
@@ -98,6 +101,7 @@ void DistributedDeviceProfileClient::LoadSystemAbilitySuccess(const sptr<IRemote
     if (remoteObject != nullptr) {
         remoteObject->AddDeathRecipient(dpDeathRecipient_);
         dpProxy_ = iface_cast<IDistributedDeviceProfile>(remoteObject);
+        loadSystemAbilityFinish_ = true;
         proxyConVar_.notify_one();
         DpRadarHelper::GetInstance().SetDeviceProfileInit(true);
     }
@@ -109,6 +113,8 @@ void DistributedDeviceProfileClient::LoadSystemAbilityFail()
     DpRadarHelper::GetInstance().ReportLoadDpSaCb(stageRes);
     std::lock_guard<std::mutex> lock(serviceLock_);
     dpProxy_ = nullptr;
+    loadSystemAbilityFinish_ = true;
+    proxyConVar_.notify_one();
 }
 
 void DistributedDeviceProfileClient::SendSubscribeInfosToService()
@@ -277,62 +283,6 @@ int32_t DistributedDeviceProfileClient::PutServiceProfile(const ServiceProfile& 
     }
     return dpService->PutServiceProfile(serviceProfile);
 }
-
-//delete start
-int32_t DistributedDeviceProfileClient::UpdateServiceInfoProfile(const ServiceInfoProfile& serviceInfoProfile)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->UpdateServiceInfoProfile(serviceInfoProfile);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileByUniqueKey(const ServiceInfoUniqueKey& key,
-    ServiceInfoProfile& serviceInfoProfile)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileByUniqueKey(key, serviceInfoProfile);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileListByTokenId(const ServiceInfoUniqueKey& key,
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileListByTokenId(key, serviceInfoProfiles);
-}
-
-int32_t DistributedDeviceProfileClient::GetAllServiceInfoProfileList(
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetAllServiceInfoProfileList(serviceInfoProfiles);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileListByBundleName(const ServiceInfoUniqueKey& key,
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileListByBundleName(key, serviceInfoProfiles);
-}
-//delete end
 
 int32_t DistributedDeviceProfileClient::PutServiceProfileBatch(const std::vector<ServiceProfile>& serviceProfiles)
 {
@@ -581,9 +531,10 @@ sptr<IDistributedDeviceProfile> DistributedDeviceProfileClient::GetDeviceProfile
     if (LoadDeviceProfileService()) {
         std::lock_guard<std::mutex> lock(serviceLock_);
         if (dpProxy_ != nullptr) {
+            HILOGI("load dp service succeed");
             return dpProxy_;
         } else {
-            HILOGE("load dp service failed");
+            HILOGE("dpProxy_ is nullptr");
             return nullptr;
         }
     }
@@ -1225,61 +1176,6 @@ int32_t DistributedDeviceProfileClient::GetBusinessEvent(BusinessEvent& event)
     }
     return dpService->GetBusinessEvent(event);
 }
-
-//delete start
-int32_t DistributedDeviceProfileClient::PutServiceInfoProfile(const ServiceInfoProfileNew& serviceInfoProfile)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->PutServiceInfoProfile(serviceInfoProfile);
-}
-
-int32_t DistributedDeviceProfileClient::DeleteServiceInfoProfile(int32_t regServiceId, int32_t userId)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->DeleteServiceInfoProfile(regServiceId, userId);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileByServiceId(int64_t serviceId,
-    ServiceInfoProfileNew& serviceInfoProfile)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileByServiceId(serviceId, serviceInfoProfile);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileByTokenId(int64_t tokenId,
-    std::vector<ServiceInfoProfileNew>& serviceInfoProfiles)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileByTokenId(tokenId, serviceInfoProfiles);
-}
-
-int32_t DistributedDeviceProfileClient::GetServiceInfoProfileByRegServiceId(int32_t regServiceId,
-    ServiceInfoProfileNew& serviceInfoProfile)
-{
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    return dpService->GetServiceInfoProfileByRegServiceId(regServiceId, serviceInfoProfile);
-}
-//delete end
 
 int32_t DistributedDeviceProfileClient::PutServiceInfo(const ServiceInfo& serviceInfo)
 {

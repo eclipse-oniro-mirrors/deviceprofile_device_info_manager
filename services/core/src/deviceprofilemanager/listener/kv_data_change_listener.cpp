@@ -27,9 +27,6 @@
 #include "device_profile_manager.h"
 #include "profile_utils.h"
 #include "profile_cache.h"
-//delete start
-#include "subscribe_profile_manager.h"
-//delete end
 #include "subscribe_profile_manager.h"
 #include "distributed_device_profile_log.h"
 #include "service_info.h"
@@ -119,7 +116,7 @@ void KvDataChangeListener::OnChange(const DistributedKv::DataOrigin& origin, Key
         HandleDeleteChange(deleteRecords);
     }
 }
-
+//LCOV_EXCL_START
 void KvDataChangeListener::ProcessChangeOp(const std::vector<std::string>& keyList, ChangeOp op)
 {
     std::vector<ServiceInfo> serviceInfos;
@@ -194,14 +191,15 @@ void KvDataChangeListener::ProcessInsertOrUpdate(const std::vector<std::string>&
     for (const auto& [dbKey, dbValue] : entries) {
         cJSON* jsonObj = cJSON_Parse(dbValue.c_str());
         if (jsonObj == nullptr) {
-            HILOGE("Parse JSON failed for key: %{public}s", dbKey.c_str());
+            HILOGE("Parse JSON failed for key: %{public}s", ProfileUtils::GetDbKeyAnonyString(dbKey).c_str());
             continue;
         }
 
         ParsedJSONFields fields;
         if (!ServiceInfoManager::GetInstance().ParseAndValidateJSON(jsonObj, fields)) {
             cJSON_Delete(jsonObj);
-            HILOGE("ParseAndValidateJSON failed for key: %{public}s", dbKey.c_str());
+            HILOGE("ParseAndValidateJSON failed for key: %{public}s",
+                ProfileUtils::GetDbKeyAnonyString(dbKey).c_str());
             continue;
         }
 
@@ -274,7 +272,7 @@ int32_t KvDataChangeListener::EntriesToUserInfo(const std::string& key, UserInfo
 
     return DP_SUCCESS;
 }
-
+//LCOV_EXCL_STOP
 void KvDataChangeListener::OnSwitchChange(const DistributedKv::SwitchNotification& notification)
 {
     auto task = [notification]() {

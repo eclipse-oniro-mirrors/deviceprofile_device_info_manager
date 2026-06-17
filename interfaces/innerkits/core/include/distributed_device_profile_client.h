@@ -42,8 +42,6 @@
 #include "local_service_info.h"
 #include "iremote_broker.h"
 #include "user_info.h"
-#include "service_info_profile_new.h"
-#include "service_info_profile.h"
 
 
 namespace OHOS {
@@ -115,20 +113,6 @@ public:
     void LoadSystemAbilityFail();
     void ReleaseResource();
     void ReSubscribeAllServiceInfo();
-    //delete start
-    int32_t UpdateServiceInfoProfile(const ServiceInfoProfile& serviceInfoProfile);
-    int32_t GetServiceInfoProfileByUniqueKey(const ServiceInfoUniqueKey& key, ServiceInfoProfile& serviceInfoProfile);
-    int32_t GetServiceInfoProfileListByTokenId(const ServiceInfoUniqueKey& key,
-        std::vector<ServiceInfoProfile>& serviceInfoProfiles);
-    int32_t GetAllServiceInfoProfileList(std::vector<ServiceInfoProfile>& serviceInfoProfiles);
-    int32_t GetServiceInfoProfileListByBundleName(const ServiceInfoUniqueKey& key,
-        std::vector<ServiceInfoProfile>& serviceInfoProfiles);
-    int32_t PutServiceInfoProfile(const ServiceInfoProfileNew& serviceInfoProfile);
-    int32_t DeleteServiceInfoProfile(int32_t regServiceId, int32_t userId);
-    int32_t GetServiceInfoProfileByServiceId(int64_t serviceId, ServiceInfoProfileNew& serviceInfoProfile);
-    int32_t GetServiceInfoProfileByTokenId(int64_t tokenId, std::vector<ServiceInfoProfileNew>& serviceInfoProfiles);
-    int32_t GetServiceInfoProfileByRegServiceId(int32_t regServiceId, ServiceInfoProfileNew& serviceInfoProfile);
-    //delete end
 
 public:
     class SystemAbilityListener : public SystemAbilityStatusChangeStub {
@@ -181,7 +165,12 @@ private:
     std::mutex saListenerLock_;
     sptr<SystemAbilityListener> saListenerCallback_ = nullptr;
 
-    const std::set<int32_t> retryErrCodes_ = {DP_SERVICE_STOPPED, DP_LOAD_SERVICE_ERR};
+    const std::set<int32_t> retryErrCodes_ = {
+        DP_SERVICE_STOPPED,
+        DP_LOAD_SERVICE_ERR,
+        DP_ERR_DEAD_OBJECT,
+        DP_BR_DEAD_REPLY
+    };
     std::mutex businessLock_;
     sptr<IBusinessCallback> businessCallback_ = nullptr;
     std::string strSaId_ = "";
@@ -190,6 +179,8 @@ private:
     int32_t serviceInfoSaId_ = 0;
     std::mutex serInfolistenerLock_;
     sptr<IRemoteObject> serviceInfolistener_ = nullptr;
+
+    bool loadSystemAbilityFinish_ = false;
 };
 } // namespace DeviceProfile
 } // namespace OHOS

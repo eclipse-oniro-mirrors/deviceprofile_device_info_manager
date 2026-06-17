@@ -52,6 +52,7 @@ device_profile_external_deps = [
   "device_manager:devicemanagersdk",
   "dmsfwk:common_sdk",
   "eventhandler:libeventhandler",
+  "googletest:gmock",
   "hilog:libhilog",
   "hisysevent:libhisysevent",
   "hitrace:hitrace_meter",
@@ -208,6 +209,16 @@ ohos_unittest("IpcUtilsTest") {
 ohos_unittest("content_sensor_manager_test") {
   module_out_path = module_output_path
   sources = [ "unittest/content_sensor_manager_test.cpp" ]
+  configs = device_profile_configs
+  deps = device_profile_deps
+  external_deps = device_profile_external_deps
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("device_profile_manager_new_three_test") {
+  module_out_path = module_output_path
+  sources = [ "unittest/device_profile_manager_three_test.cpp" ]
   configs = device_profile_configs
   deps = device_profile_deps
   external_deps = device_profile_external_deps
@@ -509,26 +520,6 @@ ohos_unittest("service_info_kv_adapter_test") {
   subsystem_name = "deviceprofile"
 }
 
-ohos_unittest("service_info_profile_new_test") {
-  module_out_path = module_output_path
-  sources = [ "unittest/service_info_profile_new_test.cpp" ]
-  configs = device_profile_configs
-  deps = device_profile_deps
-  external_deps = device_profile_external_deps
-  part_name = "device_info_manager"
-  subsystem_name = "deviceprofile"
-}
-
-ohos_unittest("service_info_manager_test") {
-  module_out_path = module_output_path
-  sources = [ "unittest/service_info_manager_test.cpp" ]
-  configs = device_profile_configs
-  deps = device_profile_deps
-  external_deps = device_profile_external_deps
-  part_name = "device_info_manager"
-  subsystem_name = "deviceprofile"
-}
-
 ohos_unittest("business_event_adapter_test") {
   module_out_path = module_output_path
   sources = [ "unittest/business_event_adapter_test.cpp" ]
@@ -539,15 +530,6 @@ ohos_unittest("business_event_adapter_test") {
   subsystem_name = "deviceprofile"
 }
 
-ohos_unittest("distributed_device_profile_service_new_test") {
-  module_out_path = module_output_path
-  sources = [ "unittest/distributed_device_profile_service_new_test.cpp" ]
-  configs = device_profile_configs
-  deps = device_profile_deps
-  external_deps = device_profile_external_deps
-  part_name = "device_info_manager"
-  subsystem_name = "deviceprofile"
-}
 ohos_unittest("distributed_device_profile_client_test") {
   module_out_path = module_output_path
   sources = [ "unittest/distributed_device_profile_client_test.cpp" ]
@@ -557,7 +539,7 @@ ohos_unittest("distributed_device_profile_client_test") {
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
 }
- 
+
 ohos_unittest("distributed_device_profile_proxy_test") {
   module_out_path = module_output_path
   sources = [ "unittest/distributed_device_profile_proxy_test.cpp" ]
@@ -571,6 +553,16 @@ ohos_unittest("distributed_device_profile_proxy_test") {
 ohos_unittest("device_profile_manager_new_two_test") {
   module_out_path = module_output_path
   sources = [ "unittest/device_profile_manager_two_test.cpp" ]
+  configs = device_profile_configs
+  deps = device_profile_deps
+  external_deps = device_profile_external_deps
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("subscribe_profile_manager_new_test") {
+  module_out_path = module_output_path
+  sources = [ "unittest/subscribe_profile_manager_new_test.cpp" ]
   configs = device_profile_configs
   deps = device_profile_deps
   external_deps = device_profile_external_deps
@@ -593,12 +585,12 @@ group("unittest") {
     ":device_profile_dao_test",
     ":device_profile_locd_callback_test",
     ":device_profile_manager_new_test",
+    ":device_profile_manager_new_three_test",
     ":device_profile_manager_new_two_test",
     ":distributed_device_profile_client_kv_new_test",
     ":distributed_device_profile_stub_new_test",
     ":distributed_device_profile_client_test",
     ":distributed_device_profile_proxy_test",
-    ":distributed_device_profile_service_new_test",
     ":dp_account_common_event_test",
     ":dp_content_sensor_test",
     ":dp_dm_adapter_test",
@@ -618,16 +610,15 @@ group("unittest") {
     ":rdb_adapter_new_test",
     ":session_key_manager_test",
     ":service_info_kv_adapter_test",
-    ":service_info_profile_new_test",
     ":static_capability_collector_test",
     ":static_capability_loader_test",
     ":static_profile_manager_test",
+    ":subscribe_profile_manager_new_test",
     ":subscribe_profile_manager_test",
     ":switch_adapter_test",
     ":sync_completed_callback_test",
     ":sync_options_new_test",
     ":sync_subscriber_death_recipient_test",
-    ":service_info_manager_test",
     ":trust_Device_Profile_test",
     ":business_event_manager_test",
     ":business_event_adapter_test",

@@ -1,120 +1,120 @@
 {
-  "name": "@ohos/device_info_manager",
-  "description": "device profile",
-  "version": "3.1",
-  "publishAs": "code-segment",
-  "segment": {
-    "destPath": "foundation/deviceprofile/device_info_manager"
-  },
-  "dirs": {},
-  "scripts": {},
-  "license": "Apache License 2.0",
-  "component": {
-    "name": "device_info_manager",
-    "subsystem": "deviceprofile",
-    "features": [
-      "device_info_manager_supported_switch"
-    ],
-    "adapted_system_type": [
-      "standard"
-    ],
-    "hisysevent_config": [
-      "//foundation/deviceprofile/device_info_manager/hisysevent.yaml"
-    ],
-    "rom": "2048KB",
-    "ram": "9000KB",
-    "deps": {
-      "components": [
-        "cJSON",
-        "c_utils",
-        "common_event_service",
-        "config_policy",
-        "data_share",
-        "ffrt",
-        "hisysevent",
-        "hilog",
-        "ipc",
-        "json",
-        "syscap_codec",
-        "access_token",
-        "device_auth",
-        "samgr",
-        "kv_store",
-        "hitrace",
-        "eventhandler",
-        "safwk",
-        "dsoftbus",
-        "dmsfwk",
-        "device_manager",
-        "init",
-        "relational_store",
-        "os_account",
-        "asset",
-        "selinux_adapter",
-        "memmgr"
-      ]
+    "name": "@ohos/device_info_manager",
+    "description": "device profile",
+    "version": "3.1",
+    "publishAs": "code-segment",
+    "segment": {
+      "destPath": "foundation/deviceprofile/device_info_manager"
     },
-    "build": {
-      "group_type": {
-        "base_group": [],
-        "fwk_group": [
-          "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core:distributed_device_profile_sdk",
-          "//foundation/deviceprofile/device_info_manager/common:distributed_device_profile_common"
-        ],
-        "service_group": [
-          "//foundation/deviceprofile/device_info_manager/etc/profile:deviceprofile_trust",
-          "//foundation/deviceprofile/device_info_manager/etc/init:etc",
-          "//foundation/deviceprofile/device_info_manager/permission:permission_json",
-          "//foundation/deviceprofile/device_info_manager/sa_profile:dps_sa_profile",
-          "//foundation/deviceprofile/device_info_manager/services/core:distributed_device_profile_svr"
+    "dirs": {},
+    "scripts": {},
+    "license": "Apache License 2.0",
+    "component": {
+      "name": "device_info_manager",
+      "subsystem": "deviceprofile",
+      "features": [
+        "device_info_manager_supported_switch",
+        "device_info_manager_capability"
+      ],
+      "adapted_system_type": [ "standard" ],
+      "hisysevent_config":[
+        "//foundation/deviceprofile/device_info_manager/hisysevent.yaml"
+      ],
+      "rom": "2048KB",
+      "ram": "9000KB",
+      "deps": {
+        "components": [
+          "cJSON",
+          "c_utils",
+          "common_event_service",
+          "config_policy",
+          "data_share",
+          "ffrt",
+          "hicollie",
+          "hisysevent",
+          "hilog",
+          "ipc",
+          "json",
+          "syscap_codec",
+          "access_token",
+          "device_auth",
+          "samgr",
+          "kv_store",
+          "hitrace",
+          "eventhandler",
+          "safwk",
+          "dsoftbus",
+          "dmsfwk",
+          "device_manager",
+          "init",
+          "relational_store",
+          "os_account",
+          "asset",
+          "selinux_adapter",
+          "memmgr"
         ]
       },
-      "inner_kits": [
-        {
-          "name": "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core:distributed_device_profile_sdk",
-          "header": {
-            "header_files": [
-              "distributed_device_profile_client.h",
-              "distributed_device_profile_proxy.h"
-            ],
-            "header_base": "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core/include/"
-          }
+      "build": {
+        "group_type": {
+          "base_group": [],
+          "fwk_group": [
+            "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core:distributed_device_profile_sdk",
+            "//foundation/deviceprofile/device_info_manager/common:distributed_device_profile_common"
+          ],
+          "service_group": [
+            "//foundation/deviceprofile/device_info_manager/etc/profile:deviceprofile_trust",
+            "//foundation/deviceprofile/device_info_manager/etc/init:etc",
+            "//foundation/deviceprofile/device_info_manager/permission:permission_json",
+            "//foundation/deviceprofile/device_info_manager/sa_profile:dps_sa_profile",
+            "//foundation/deviceprofile/device_info_manager/services/core:distributed_device_profile_svr"
+          ]
         },
-        {
-          "name": "//foundation/deviceprofile/device_info_manager/common:distributed_device_profile_common",
-          "header": {
-            "header_files": [
-              "access_control_profile.h",
-              "accessee.h",
-              "accesser.h",
-              "characteristic_profile.h",
-              "device_profile.h",
-              "dp_subscribe_info.h",
-              "dp_sync_options.h",
-              "i_distributed_device_profile.h",
-              "i_dp_sync_adapter.h",
-              "i_profile_change_listener.h",
-              "i_sync_completed_callback.h",
-              "profile_change_listener_proxy.h",
-              "profile_change_listener_stub.h",
-              "service_profile.h",
-              "service_info.h",
-              "sync_completed_callback_proxy.h",
-              "sync_completed_callback_stub.h",
-              "trust_device_profile.h"
-            ],
-            "header_base": "//foundation/deviceprofile/device_info_manager/common/include/interfaces"
+        "inner_kits": [
+          {
+            "name": "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core:distributed_device_profile_sdk",
+            "header": {
+              "header_files": [
+                "distributed_device_profile_client.h",
+                "distributed_device_profile_proxy.h"
+              ],
+              "header_base": "//foundation/deviceprofile/device_info_manager/interfaces/innerkits/core/include/"
+            }
+          },
+          {
+            "name": "//foundation/deviceprofile/device_info_manager/common:distributed_device_profile_common",
+            "header": {
+              "header_files": [
+                "access_control_profile.h",
+                "accessee.h",
+                "accesser.h",
+                "characteristic_profile.h",
+                "device_profile.h",
+                "dp_subscribe_info.h",
+                "dp_sync_options.h",
+                "i_distributed_device_profile.h",
+                "i_dp_sync_adapter.h",
+                "i_profile_change_listener.h",
+                "i_sync_completed_callback.h",
+                "profile_change_listener_proxy.h",
+                "profile_change_listener_stub.h",
+                "service_profile.h",
+                "service_info.h",
+                "sync_completed_callback_proxy.h",
+                "sync_completed_callback_stub.h",
+                "trust_device_profile.h"
+              ],
+              "header_base": "//foundation/deviceprofile/device_info_manager/common/include/interfaces"
+            }
           }
-        }
-      ],
-      "test": [
-        "//foundation/deviceprofile/device_info_manager/radar/test/unittest:dp_radar_helper_test_new",
-        "//foundation/deviceprofile/device_info_manager/services/core:unittest",
-        "//foundation/deviceprofile/device_info_manager/services/core/test/fuzztest:fuzztest",
-        "//foundation/deviceprofile/device_info_manager/common/test:common_test",
-        "//foundation/deviceprofile/device_info_manager/test/fuzztest/profile_cache_fuzzer:fuzztest",
-        "//foundation/deviceprofile/device_info_manager/test/fuzztest/device_profile_manager_fuzzer:fuzztest"
-      ]
+        ],
+        "test": [
+          "//foundation/deviceprofile/device_info_manager/radar/test/unittest:dp_radar_helper_test_new",
+          "//foundation/deviceprofile/device_info_manager/services/core:unittest",
+          "//foundation/deviceprofile/device_info_manager/services/core/test/fuzztest:fuzztest",
+          "//foundation/deviceprofile/device_info_manager/common/test:common_test",
+          "//foundation/deviceprofile/device_info_manager/test/fuzztest/profile_cache_fuzzer:fuzztest",
+          "//foundation/deviceprofile/device_info_manager/test/fuzztest/device_profile_manager_fuzzer:fuzztest"
+        ]
+      }
     }
   }
-}

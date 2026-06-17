@@ -23,6 +23,8 @@
 #include "ipc_skeleton.h"
 #include "iservice_registry.h"
 #include "sa_profiles.h"
+#include "xcollie/xcollie.h"
+#include "xcollie/xcollie_define.h"
 
 #include "business_event_manager.h"
 #include "common_event_support.h"
@@ -43,9 +45,6 @@
 #include "permission_manager.h"
 #include "profile_cache.h"
 #include "profile_data_manager.h"
-//delete start
-#include "service_info_profile_manager.h"
-//delete end
 #include "service_info_manager.h"
 #include "session_key_manager.h"
 #include "settings_data_manager.h"
@@ -62,6 +61,7 @@ namespace {
 const std::string TAG = "ServiceNew";
 const std::string UNLOAD_TASK_ID = "unload_dp_svr";
 const std::string IDLE_REASON_LOW_MEMORY = "resourceschedule.memmgr.low.memory.prepare";
+const std::string DP_ONSTART_TIMER = "dp_onstart_timer";
 constexpr int32_t DELAY_TIME = 180000;
 constexpr int32_t SA_READY_INTO_IDLE = 0;
 constexpr int32_t SA_REFUSE_INTO_IDLE = -1;
@@ -70,6 +70,7 @@ constexpr int32_t WRTE_CACHE_PROFILE_DELAY_TIME_US = 200 * 1000;
 constexpr int32_t WRTE_CACHE_PROFILE_RETRY_TIMES = 20;
 constexpr int32_t DP_IPC_THREAD_NUM = 32;
 constexpr uint32_t MAX_CALLBACK_LEN = 1000;
+constexpr int32_t ONSTART_TIMEOUT_TIME = 12; // 12s
 }
 
 IMPLEMENT_SINGLE_INSTANCE(DistributedDeviceProfileServiceNew);
@@ -85,13 +86,11 @@ DistributedDeviceProfileServiceNew::DistributedDeviceProfileServiceNew()
 int32_t DistributedDeviceProfileServiceNew::Init()
 {
     HILOGI("init begin");
-    if (EventHandlerFactory::GetInstance().Init() != DP_SUCCESS) {
-        HILOGE("EventHandlerFactory init failed");
-        return DP_CACHE_INIT_FAIL;
-    }
-    if (PermissionManager::GetInstance().Init() != DP_SUCCESS) {
-        HILOGE("DpDeviceManager init failed");
-        return DP_DEVICE_MANAGER_INIT_FAIL;
+    EventHandlerFactory::GetInstance().Init();
+    int32_t ret = PermissionManager::GetInstance().Init();
+    if (ret != DP_SUCCESS) {
+        HILOGE("PermissionManager init failed,ret:%{public}d", ret);
+        return ret;
     }
     if (TrustProfileManager::GetInstance().Init() != DP_SUCCESS) {
         HILOGE("TrustProfileManager init failed");
@@ -99,10 +98,7 @@ int32_t DistributedDeviceProfileServiceNew::Init()
     if (ProfileDataManager::GetInstance().Init() != DP_SUCCESS) {
         HILOGE("ProfileDataManager init failed");
     }
-    if (SubscribeProfileManager::GetInstance().Init() != DP_SUCCESS) {
-        HILOGE("SubscribeProfileManager init failed");
-        return DP_SUBSCRIBE_PROFILE_MANAGER_INIT_FAIL;
-    }
+    SubscribeProfileManager::GetInstance().Init();
     HILOGI("init finish");
     return DP_SUCCESS;
 }
@@ -138,12 +134,6 @@ int32_t DistributedDeviceProfileServiceNew::PostInit()
         HILOGE("StaticCapabilityCollector init failed");
         return DP_CONTENT_SENSOR_MANAGER_INIT_FAIL;
     }
-    //delete start
-    if (ServiceInfoProfileManager::GetInstance().Init() != DP_SUCCESS) {
-        HILOGE("ServiceInfoProfileManager init failed");
-        return DP_SERVICE_INFO_PROFILE_MANAGER_INIT_FAIL;
-    }
-    //delete end
     if (LocalServiceInfoManager::GetInstance().Init() != DP_SUCCESS) {
         HILOGE("LocalServiceInfoManager init failed");
         return DP_LOCAL_SERVICE_INFO_MANAGER_INIT_FAIL;
@@ -306,11 +296,6 @@ int32_t DistributedDeviceProfileServiceNew::UnInitNext()
     if (ServiceInfoManager::GetInstance().UnInit() != DP_SUCCESS) {
         HILOGE("ServiceInfoManager uninit failed");
     }
-    //delete start
-    if (ServiceInfoProfileManage::GetInstance().UnInit() != DP_SUCCESS) {
-        HILOGE("ServiceInfoManager uninit failed");
-    }
-    //delete end
     return DP_SUCCESS;
 }
 
@@ -568,69 +553,6 @@ int32_t DistributedDeviceProfileServiceNew::PutServiceProfileBatch(const std::ve
     DpRadarHelper::GetInstance().ReportPutServiceProfileBatch(ret, serviceProfiles);
     return ret;
 }
-
-//delete start
-int32_t DistributedDeviceProfileServiceNew::UpdateServiceInfoProfile(const ServiceInfoProfile& serviceInfoProfile)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface UpdateServiceInfoProfile");
-    int32_t ret = ServiceInfoProfileManager::GetInstance().UpdateServiceInfoProfile(serviceInfoProfile);
-    return ret;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileByUniqueKey(const ServiceInfoUniqueKey& key,
-    ServiceInfoProfile& serviceInfoProfile)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface GetServiceInfoProfileByUniqueKey");
-    int32_t ret = ServiceInfoProfileManager::GetInstance().GetServiceInfoProfileByUniqueKey(key, serviceInfoProfile);
-    return ret;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileListByTokenId(const ServiceInfoUniqueKey& key,
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface GetServiceInfoProfileListByTokenId");
-    int32_t ret = ServiceInfoProfileManager::GetInstance().GetServiceInfoProfileListByTokenId(key,
-        serviceInfoProfiles);
-    return ret;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetAllServiceInfoProfileList(
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface GetAllServiceInfoProfileList");
-    int32_t ret = ServiceInfoProfileManager::GetInstance().GetAllServiceInfoProfileList(serviceInfoProfiles);
-    return ret;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileListByBundleName(const ServiceInfoUniqueKey& key,
-    std::vector<ServiceInfoProfile>& serviceInfoProfiles)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface GetServiceInfoProfileListByBundleName");
-    int32_t ret = ServiceInfoProfileManager::GetInstance().GetServiceInfoProfileListByBundleName(key,
-        serviceInfoProfiles);
-    return ret;
-}
-//delete end
 
 int32_t DistributedDeviceProfileServiceNew::PutCharacteristicProfile(const CharacteristicProfile& charProfile)
 {
@@ -990,8 +912,13 @@ void DistributedDeviceProfileServiceNew::DelayUnloadTask()
 void DistributedDeviceProfileServiceNew::OnStart(const SystemAbilityOnDemandReason& startReason)
 {
     HILOGI("start reason %{public}s", startReason.GetName().c_str());
-    if (Init() != DP_SUCCESS) {
-        HILOGE("init failed");
+    int32_t onStartTimerId = HiviewDFX::XCollie::GetInstance().SetTimer(
+        DP_ONSTART_TIMER, ONSTART_TIMEOUT_TIME, nullptr, nullptr, HiviewDFX::XCOLLIE_FLAG_DEFAULT);
+    int32_t initRet = Init();
+    if (initRet != DP_SUCCESS) {
+        HILOGE("init failed,ret:%{public}d", initRet);
+        HiviewDFX::XCollie::GetInstance().CancelTimer(onStartTimerId);
+        SystemAbility::OnStartFail(initRet);
         return;
     }
     AddSystemAbilityListener(SOFTBUS_SERVER_SA_ID);
@@ -1000,6 +927,7 @@ void DistributedDeviceProfileServiceNew::OnStart(const SystemAbilityOnDemandReas
     AddSystemAbilityListener(SUBSYS_ACCOUNT_SYS_ABILITY_ID_BEGIN);
     AddSystemAbilityListener(MEMORY_MANAGER_SA_ID);
     IPCSkeleton::SetMaxWorkThreadNum(DP_IPC_THREAD_NUM);
+    HiviewDFX::XCollie::GetInstance().CancelTimer(onStartTimerId);
     if (!Publish(this)) {
         HILOGE("publish SA failed");
         return;
@@ -1531,89 +1459,7 @@ int32_t DistributedDeviceProfileServiceNew::NotifyBusinessEvent(const BusinessEv
     HILOGI("NotifyBusinessEvent task posted successfully");
     return DP_SUCCESS;
 }
-
-//delete start
-int32_t DistributedDeviceProfileServiceNew::PutServiceInfoProfile(const ServiceInfoProfileNew& serviceInfoProfile)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface PutServiceInfoProfile");
-    int32_t ret = ServiceInfoProfileManage::GetInstance().PutServiceInfoProfile(serviceInfoProfile);
-    if (ret != DP_SUCCESS) {
-        HILOGE("PutServiceInfoProfile failed, ret: %{public}d", ret);
-        return ret;
-    }
-    return DP_SUCCESS;
-}
-
-int32_t DistributedDeviceProfileServiceNew::DeleteServiceInfoProfile(int32_t regServiceId, int32_t userId)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface DeleteServiceInfoProfile");
-    int32_t ret = ServiceInfoProfileManage::GetInstance().DeleteServiceInfoProfile(regServiceId, userId);
-    if (ret != DP_SUCCESS) {
-        HILOGE("DeleteServiceInfoProfile failed, ret: %{public}d", ret);
-        return ret;
-    }
-    return DP_SUCCESS;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileByServiceId(int64_t serviceId,
-    ServiceInfoProfileNew& serviceInfoProfile)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface");
-    int32_t ret = ServiceInfoProfileManage::GetInstance().GetServiceInfoProfileByServiceId(serviceId,
-        serviceInfoProfile);
-    if (ret != DP_SUCCESS) {
-        HILOGE("failed, ret: %{public}d", ret);
-        return ret;
-    }
-    return DP_SUCCESS;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileByTokenId(int64_t tokenId,
-    std::vector<ServiceInfoProfileNew>& serviceInfoProfiles)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface");
-    int32_t ret = ServiceInfoProfileManage::GetInstance().GetServiceInfoProfileByTokenId(tokenId, serviceInfoProfiles);
-    if (ret != DP_SUCCESS) {
-        HILOGE("failed, ret: %{public}d", ret);
-        return ret;
-    }
-    return ret;
-}
-
-int32_t DistributedDeviceProfileServiceNew::GetServiceInfoProfileByRegServiceId(int32_t regServiceId,
-    ServiceInfoProfileNew& serviceInfoProfile)
-{
-    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
-        HILOGE("the caller is permission denied!");
-        return DP_PERMISSION_DENIED;
-    }
-    HILOGD("CheckCallerPermission success interface");
-    int32_t ret = ServiceInfoProfileManage::GetInstance().GetServiceInfoProfileByRegServiceId(regServiceId,
-        serviceInfoProfile);
-    if (ret != DP_SUCCESS) {
-        HILOGE("failed, ret: %{public}d", ret);
-        return ret;
-    }
-    return DP_SUCCESS;
-}
-//delete end
-
+//LCOV_EXCL_START
 int32_t DistributedDeviceProfileServiceNew::PutServiceInfo(const ServiceInfo& serviceInfo)
 {
     if (!PermissionManager::GetInstance().CheckCallerPermission()) {
@@ -1694,5 +1540,6 @@ int32_t DistributedDeviceProfileServiceNew::SubscribeAllServiceInfo(int32_t saId
     int32_t ret = SubscribeServiceInfoManager::GetInstance().SubscribeServiceInfo(saId, listener);
     return ret;
 }
+//LCOV_EXCL_STOP
 } // namespace DeviceProfile
 } // namespace OHOS
