@@ -112,7 +112,7 @@
           "//foundation/deviceprofile/device_info_manager/services/core:unittest",
           "//foundation/deviceprofile/device_info_manager/services/core/test/fuzztest:fuzztest",
           "//foundation/deviceprofile/device_info_manager/common/test:common_test",
-          "//foundation/deviceprofile/device_info_manager/test/fuzztest/hud_fuzzer:fuzztest"
+          "//foundation/deviceprofile/device_info_manager/test/fuzztest:fuzztest"
         ]
       }
     }
