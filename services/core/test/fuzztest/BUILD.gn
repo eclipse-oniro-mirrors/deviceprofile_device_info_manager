@@ -23,5 +23,6 @@ group("fuzztest") {
     "serviceinfo_client_fuzzer:fuzztest",
     "serviceinfoproxy_fuzzer:fuzztest",
     "trustprofilemanager_fuzzer:fuzztest",
+    "//foundation/deviceprofile/device_info_manager/test/fuzztest/hud_fuzzer:fuzztest",
   ]
 }

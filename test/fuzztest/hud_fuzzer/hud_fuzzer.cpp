@@ -36,7 +36,7 @@ namespace DistributedDeviceProfile {
 
 HudFuzzerTest::HudFuzzerTest()
 {
-    service_ = new (std::nothrow) DistributedDeviceProfileServiceNew();
+    service_ = sptr<DistributedDeviceProfileServiceNew>::MakeSptr();
     if (service_) {
         service_->Init();
     }
