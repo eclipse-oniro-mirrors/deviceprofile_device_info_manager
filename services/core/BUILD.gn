@@ -18,7 +18,6 @@ import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
 config("device_info_manager_config") {
   visibility = [ ":*" ]
   visibility += [ "./test/*" ]
-  visibility += [ "../../test/fuzztest/*" ]
   include_dirs = [
     "include",
     "include/businesseventmanager",

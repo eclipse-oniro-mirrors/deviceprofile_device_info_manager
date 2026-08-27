@@ -12,46 +12,45 @@
 # limitations under the License.
 
 #####################hydra-fuzz###################
-import("../../../deviceprofile.gni")
 import("//build/config/features.gni")
 import("//build/test.gni")
+import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
 
 ##############################fuzztest##########################################
 ohos_fuzztest("HudFuzzTest") {
   module_out_path = "deviceprofile_device_info_manager/deviceprofile_device_info_manager"
 
   include_dirs = [
-    "../../../common/include/constants",
-    "../../../common/include/interfaces",
-    "../../../common/include/utils",
-    "../../../interfaces/innerkits/core/include",
-    "../../../services/core/include",
-    "../../../services/core/include/businesseventmanager",
-    "../../../services/core/include/common",
-    "../../../services/core/include/contentsensormanager",
-    "../../../services/core/include/data_share",
-    "../../../services/core/include/deviceprofilemanager",
-    "../../../services/core/include/deviceprofilemanager/listener",
-    "../../../services/core/include/dfx",
-    "../../../services/core/include/dm_adapter",
-    "../../../services/core/include/localserviceinfomanager",
-    "../../../services/core/include/multiusermanager",
-    "../../../services/core/include/permissionmanager",
-    "../../../services/core/include/persistenceadapter",
-    "../../../services/core/include/persistenceadapter/assetadapter",
-    "../../../services/core/include/persistenceadapter/kvadapter",
-    "../../../services/core/include/persistenceadapter/rdbadapter",
-    "../../../services/core/include/profiledatamanager",
-    "../../../services/core/include/publishcommonevent",
-    "../../../services/core/include/serviceinfoprofile_manager",
-    "../../../services/core/include/serviceinfo_manager",
-    "../../../services/core/include/sessionkeymanager",
-    "../../../services/core/include/subscribeprofilemanager",
-    "../../../services/core/include/subscribeserviceinfomanager",
-    "../../../services/core/include/staticcapabilitycollector",
-    "../../../services/core/include/staticcapabilityloader",
-    "../../../services/core/include/trustprofilemanager",
-    "../../../services/core/include/utils",
+    "../../../../../common/include/constants",
+    "../../../../../common/include/interfaces",
+    "../../../../../common/include/utils",
+    "../../../../../interfaces/innerkits/core/include",
+    "../../../include",
+    "../../../include/businesseventmanager",
+    "../../../include/common",
+    "../../../include/contentsensormanager",
+    "../../../include/data_share",
+    "../../../include/deviceprofilemanager",
+    "../../../include/deviceprofilemanager/listener",
+    "../../../include/dfx",
+    "../../../include/dm_adapter",
+    "../../../include/localserviceinfomanager",
+    "../../../include/multiusermanager",
+    "../../../include/permissionmanager",
+    "../../../include/persistenceadapter",
+    "../../../include/persistenceadapter/assetadapter",
+    "../../../include/persistenceadapter/kvadapter",
+    "../../../include/persistenceadapter/rdbadapter",
+    "../../../include/profiledatamanager",
+    "../../../include/publishcommonevent",
+    "../../../include/serviceinfo_manager",
+    "../../../include/sessionkeymanager",
+    "../../../include/subscribeprofilemanager",
+    "../../../include/subscribeserviceinfomanager",
+    "../../../include/staticcapabilitycollector",
+    "../../../include/staticcapabilityloader",
+    "../../../include/trustprofilemanager",
+    "../../../include/utils",
   ]
   cflags = [
     "-g",
@@ -63,7 +62,7 @@ ohos_fuzztest("HudFuzzTest") {
     "hud_fuzzer.cpp",
   ]
   deps = [
-    "../../../services/core:distributed_device_profile_svr",
+    "//foundation/deviceprofile/device_info_manager/services/core:distributed_device_profile_svr",
   ]
   external_deps = [
     "access_token:libaccesstoken_sdk",
