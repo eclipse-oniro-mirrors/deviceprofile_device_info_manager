@@ -65,6 +65,7 @@ ohos_fuzztest("DeviceProfileManagerFuzzTest") {
 
   external_deps = [
     "c_utils:utils",
+    "eventhandler:libeventhandler",
     "device_manager:devicemanagersdk",
     "dmsfwk:common_sdk",
     "hilog:libhilog",
