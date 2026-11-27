@@ -13,18 +13,21 @@
  * limitations under the License.
  */
 
-#ifndef HUD_FUZZER_TEST_H
-#define HUD_FUZZER_TEST_H
+#ifndef DEVICE_PROFILE_STUB_FUZZER_H
+#define DEVICE_PROFILE_STUB_FUZZER_H
+
+#include <cstddef>
+#include <cstdint>
 
 #include "distributed_device_profile_service_new.h"
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
 
-class HudFuzzerTest {
+class DeviceProfileStubFuzzer {
 public:
-    HudFuzzerTest();
-    ~HudFuzzerTest();
+    DeviceProfileStubFuzzer();
+    ~DeviceProfileStubFuzzer();
     void TestServiceStub(const uint32_t code, const uint8_t* data, size_t size);
 
 private:
@@ -34,4 +37,4 @@ private:
 } // namespace DistributedDeviceProfile
 } // namespace OHOS
 
-#endif // HUD_FUZZER_TEST_H
+#endif // DEVICE_PROFILE_STUB_FUZZER_H

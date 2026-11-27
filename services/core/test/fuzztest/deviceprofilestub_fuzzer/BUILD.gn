@@ -17,8 +17,9 @@ import("//build/test.gni")
 import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
 
 ##############################fuzztest##########################################
-ohos_fuzztest("HudFuzzTest") {
+ohos_fuzztest("DeviceProfileStubFuzzTest") {
   module_out_path = "deviceprofile_device_info_manager/deviceprofile_device_info_manager"
+  fuzz_config_file = "${device_profile_service}/test/fuzztest/deviceprofilestub_fuzzer"
 
   include_dirs = [
     "../../../../../common/include/constants",
@@ -59,7 +60,7 @@ ohos_fuzztest("HudFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
   sources = [
-    "hud_fuzzer.cpp",
+    "device_profile_stub_fuzzer.cpp",
   ]
   deps = [
     "//foundation/deviceprofile/device_info_manager/services/core:distributed_device_profile_svr",
@@ -100,7 +101,7 @@ group("fuzztest") {
   deps = []
   deps += [
     # deps file
-    ":HudFuzzTest",
+    ":DeviceProfileStubFuzzTest",
   ]
 }
 ###############################################################################

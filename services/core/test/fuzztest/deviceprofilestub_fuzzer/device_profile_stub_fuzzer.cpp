@@ -13,28 +13,31 @@
  * limitations under the License.
  */
 
-#include "hud_fuzzer.h"
+#include "device_profile_stub_fuzzer.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <fuzzer/FuzzedDataProvider.h>
+#include <vector>
 
+#include "dp_ipc_interface_code.h"
+#include "i_distributed_device_profile.h"
 #include "message_parcel.h"
-#include "securec.h"
-#include "distributed_device_profile_service_new.h"
-#include "i_distributed_device_profile.h" // Added for GetDescriptor()
 
 using namespace OHOS::DistributedDeviceProfile;
 using namespace OHOS;
 
 namespace {
-const int32_t REWIND_READ_DATA = 0;
-HudFuzzerTest g_serviceTest;
+constexpr int32_t REWIND_READ_DATA = 0;
+constexpr uint32_t MIN_IPC_CODE = static_cast<uint32_t>(DpIpcInterfaceCode::MIN);
+constexpr uint32_t MAX_IPC_CODE = static_cast<uint32_t>(DpIpcInterfaceCode::MAX);
+DeviceProfileStubFuzzer g_serviceTest;
 } // namespace
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
 
-HudFuzzerTest::HudFuzzerTest()
+DeviceProfileStubFuzzer::DeviceProfileStubFuzzer()
 {
     service_ = sptr<DistributedDeviceProfileServiceNew>::MakeSptr();
     if (service_) {
@@ -42,7 +45,7 @@ HudFuzzerTest::HudFuzzerTest()
     }
 }
 
-HudFuzzerTest::~HudFuzzerTest()
+DeviceProfileStubFuzzer::~DeviceProfileStubFuzzer()
 {
     if (service_) {
         service_->UnInit();
@@ -50,16 +53,19 @@ HudFuzzerTest::~HudFuzzerTest()
     service_ = nullptr;
 }
 
-void HudFuzzerTest::TestServiceStub(const uint32_t code, const uint8_t* data, size_t size)
+void DeviceProfileStubFuzzer::TestServiceStub(const uint32_t code, const uint8_t* data, size_t size)
 {
     if (service_ == nullptr) {
         return;
     }
 
     MessageParcel datas;
-    std::u16string descriptor = IDistributedDeviceProfile::GetDescriptor();
-    datas.WriteInterfaceToken(descriptor);
-    datas.WriteBuffer(data, size);
+    if (!datas.WriteInterfaceToken(IDistributedDeviceProfile::GetDescriptor())) {
+        return;
+    }
+    if (size > 0 && !datas.WriteBuffer(data, size)) {
+        return;
+    }
     datas.RewindRead(REWIND_READ_DATA);
     MessageParcel reply;
     MessageOption option;
@@ -72,18 +78,13 @@ void HudFuzzerTest::TestServiceStub(const uint32_t code, const uint8_t* data, si
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size)
 {
-    if (data == nullptr || size < sizeof(uint32_t)) {
+    if (data == nullptr || size == 0) {
         return 0;
     }
 
-    // We use the first 4 bytes as the IPC code to fuzz different endpoints
-    uint32_t code = 0;
-    if (memcpy_s(&code, sizeof(code), data, sizeof(code)) != EOK) {
-        return 0;
-    }
-    const uint8_t* payload = data + sizeof(uint32_t);
-    size_t payloadSize = size - sizeof(uint32_t);
-
-    g_serviceTest.TestServiceStub(code, payload, payloadSize);
+    FuzzedDataProvider fdp(data, size);
+    const uint32_t code = fdp.ConsumeIntegralInRange<uint32_t>(MIN_IPC_CODE, MAX_IPC_CODE);
+    const std::vector<uint8_t> payload = fdp.ConsumeRemainingBytes<uint8_t>();
+    g_serviceTest.TestServiceStub(code, payload.data(), payload.size());
     return 0;
 }
