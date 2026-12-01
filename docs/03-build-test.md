@@ -39,7 +39,7 @@
 //foundation/deviceprofile/device_info_manager/services/core/test/fuzztest:fuzztest
 ```
 
-`services/core:unittest` 组含 53 个 `ohos_unittest` 目标，覆盖各 Manager/适配器/监听器/工具/Stub/Client/Proxy/DAO。`fuzztest` 组含 8 个 `ohos_fuzztest`：`AllInterfaceFuzzTest`、`HighRiskInterfaceFuzzTest`、`NewDeviceProfileFuzzTest`、`ProfileUtilsFuzzTest`、`BusinessEventManagerFuzzTest`、`ServiceInfoClientFuzzTest`、`ServiceInfoProxyFuzzTest`、`TrustProfileFuzzTest`。
+`services/core:unittest` 组含 53 个 `ohos_unittest` 目标，覆盖各 Manager/适配器/监听器/工具/Stub/Client/Proxy/DAO。`fuzztest` 组含 9 个 `ohos_fuzztest`：`AllInterfaceFuzzTest`、`HighRiskInterfaceFuzzTest`、`NewDeviceProfileFuzzTest`、`ProfileUtilsFuzzTest`、`BusinessEventManagerFuzzTest`、`ServiceInfoClientFuzzTest`、`ServiceInfoProxyFuzzTest`、`TrustProfileManagerFuzzTest`、`DeviceProfileStubFuzzTest`。
 
 ## 3. 变更类型 → 验证要求 → 最低证据
 

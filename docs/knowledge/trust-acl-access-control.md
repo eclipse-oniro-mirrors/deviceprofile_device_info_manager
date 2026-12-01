@@ -135,7 +135,7 @@
 
 ## 11. 测试指引
 
-- Trust/ACL：`trust_profile_manager_test.cpp`（目标 `TrustProfileManagerTest`）、`trust_profile_manager_two_test`、`trust_Device_Profile_test`、`trustprofilemanager_fuzzer`（`TrustProfileFuzzTest`）。
+- Trust/ACL：`trust_profile_manager_test.cpp`（目标 `TrustProfileManagerTest`）、`trust_profile_manager_two_test`、`trust_Device_Profile_test`、`trustprofilemanager_fuzzer`（`TrustProfileManagerFuzzTest`）。
 - 会话密钥：`session_key_manager_test.cpp`、`asset_adapter`（经 `session_key_manager_test` 间接覆盖）。
 - 权限：`permission_manager_test.cpp`（`PermissionManagerTest`）。
 - 本地服务/PIN：`local_service_info_manager_test`、`local_service_info_rdb_adapter`（经 manager 测试覆盖）。
