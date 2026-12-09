@@ -35,7 +35,7 @@ namespace DistributedDeviceProfile {
 using namespace OHOS::DistributedHardware;
 
 namespace {
-    const std::string TAG = "ProfileUtils";
+    constexpr char TAG[] = "ProfileUtils";
     const std::unordered_set<std::string> NEED_ADD_OH_SUFFIX_DEV_PROFILES { OS_TYPE, OS_VERSION };
     const std::unordered_set<std::string> NEED_ADD_OH_SUFFIX_SVR_NAMES { "DistributeModemService",
         "multiScreenAssistantService", "appInfo" };
@@ -156,7 +156,7 @@ std::string ProfileUtils::GetDeviceIdByDBKey(const std::string& dbKey)
     if (SplitString(dbKey, SEPARATOR, res) != DP_SUCCESS) {
         return "";
     }
-    if (res.size() < NUM_1) {
+    if (res.size() <= NUM_1) {
         return "";
     }
     return res[NUM_1];
@@ -171,7 +171,7 @@ std::string ProfileUtils::GetServiceNameByDBKey(const std::string& dbKey)
     if (SplitString(dbKey, SEPARATOR, res) != DP_SUCCESS) {
         return "";
     }
-    if (res.size() < NUM_2) {
+    if (res.size() <= NUM_2) {
         return "";
     }
     return res[NUM_2];
@@ -227,7 +227,7 @@ std::string ProfileUtils::GetCharKeyByDBKey(const std::string& dbKey)
     if (SplitString(dbKey, SEPARATOR, res) != DP_SUCCESS) {
         return "";
     }
-    if (res.size() < NUM_3) {
+    if (res.size() <= NUM_3) {
         return "";
     }
     return res[NUM_3];
@@ -1080,13 +1080,19 @@ int32_t ProfileUtils::ConvertToTrustDeviceProfile(
     trustDeviceProfile.SetBindType(accessControlProfile.GetBindType());
     std::string peerDeviceId = accessControlProfile.GetTrustDeviceId();
     int32_t peerUserId = accessControlProfile.GetAccesser().GetAccesserUserId();
+    std::string peerAccountId = accessControlProfile.GetAccesser().GetAccesserAccountId();
     int32_t localUserId = accessControlProfile.GetAccessee().GetAccesseeUserId();
+    std::string localAccountId = accessControlProfile.GetAccessee().GetAccesseeAccountId();
     if (accessControlProfile.GetAccessee().GetAccesseeDeviceId() == peerDeviceId) {
         peerUserId = accessControlProfile.GetAccessee().GetAccesseeUserId();
+        peerAccountId = accessControlProfile.GetAccessee().GetAccesseeAccountId();
         localUserId = accessControlProfile.GetAccesser().GetAccesserUserId();
+        localAccountId = accessControlProfile.GetAccesser().GetAccesserAccountId();
     }
     trustDeviceProfile.SetPeerUserId(peerUserId);
+    trustDeviceProfile.SetPeerAccountId(peerAccountId);
     trustDeviceProfile.SetLocalUserId(localUserId);
+    trustDeviceProfile.SetLocalAccountId(localAccountId);
     return DP_SUCCESS;
 }
 

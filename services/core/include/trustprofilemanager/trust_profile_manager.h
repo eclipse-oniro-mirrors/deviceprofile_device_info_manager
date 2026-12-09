@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -29,11 +29,18 @@
 #include "query_profile.h"
 #include "single_instance.h"
 #include "trust_device_profile.h"
-#include "values_bucket.h"
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
-using namespace OHOS::NativeRdb;
+
+struct ProfileQueryParams {
+    std::string localDeviceId;
+    int32_t localUserId = 0;
+    std::string localAccountId;
+    std::string peerDeviceId;
+    int32_t peerUserId = 0;
+    std::string peerAccountId;
+};
 
 class TrustProfileManager {
     DECLARE_SINGLE_INSTANCE(TrustProfileManager);
@@ -53,6 +60,8 @@ public:
         std::vector<AccessControlProfile>& profile);
     int32_t DeleteTrustDeviceProfile(const std::string& deviceId);
     int32_t DeleteAccessControlProfile(int64_t accessControlId);
+    int32_t GetUserIdBySessionKeyId(int32_t sessionKeyId, int32_t& userId);
+    bool CheckSessionKeyIdExists(int32_t sessionKeyId);
 
 private:
     int32_t CreateTable();
@@ -122,15 +131,31 @@ private:
     int32_t DeleteAccesseeCheck(int64_t accesseeId, Accessee& accessee);
     int32_t DeleteTrustDeviceCheck(const AccessControlProfile& profile);
     int32_t UpdateAclCheck(const AccessControlProfile& profile, AccessControlProfile& oldProfile);
-    int32_t PutAclCheck(const AccessControlProfile& profile, bool peerDevInfoExists);
+    int32_t PutAclCheck(const AccessControlProfile& profile, bool isUserAclExists, bool isAccountAclExists);
+    int32_t PutAclRecord(AccessControlProfile& accessControlProfile, bool& isUserAclExists,
+        bool& isAccountAclExists, bool& aclExisted);
     int32_t IsAclExists(const AccessControlProfile& profile);
     int32_t CheckDeviceIdAndUserIdActive(const AccessControlProfile& profile, int32_t& resultCount);
     int32_t CheckDeviceIdAndUserIdExists(const AccessControlProfile& profile, bool& isExists);
+    int32_t CheckDeviceIdActiveAclExists(const AccessControlProfile& profile, bool& isExists);
     int32_t NotifyCheck(const AccessControlProfile& profile, const AccessControlProfile& oldProfile);
     void RemoveLnnAcl(std::vector<AccessControlProfile>& profiles);
     bool IsLnnAcl(const AccessControlProfile& aclProfile);
     bool IsAceeCreIdExistToAceeTable();
     int32_t AddAceeCreIdColumnToAceeTable();
+    int32_t CheckAccountAclExists(const AccessControlProfile& profile, bool& isExists);
+    int32_t CheckAccountAclActiveCount(const AccessControlProfile& profile, int32_t& resultCount);
+    int32_t NotifyAccountAclCheck(const AccessControlProfile& profile, const AccessControlProfile& oldProfile);
+    int32_t QueryServiceIdList(const AccessControlProfile& profile, std::vector<int64_t>& serviceIdList);
+    bool IsMatchingAclProfile(const AccessControlProfile& aclProfile,
+        const ProfileQueryParams& params);
+    void CollectSameAccountServiceIds(const std::string& peerDeviceId, int32_t peerUserId,
+        std::vector<int64_t>& serviceIdList);
+    int32_t ParseServiceIdFromJson(const std::string& jsonStr, int64_t& serviceId);
+    int32_t ParseAccountIdFromJson(const std::string& jsonStr, std::string& accountId);
+    ProfileQueryParams BuildProfileQueryParams(const AccessControlProfile& profile);
+    void CollectServiceIdsFromProfile(const AccessControlProfile& aclProfile,
+        const ProfileQueryParams& params, std::vector<int64_t>& serviceIdList);
 
 private:
     std::shared_ptr<IRdbAdapter> rdbStore_;

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -149,6 +149,84 @@ HWTEST_F(ProfileChangeListenerProxyTest, OnTrustDeviceProfileActive_001, TestSiz
     int32_t ret = proxy.OnTrustDeviceProfileActive(Profile);
     EXPECT_NE(ret, DP_SUCCESS);
     ret = proxy.OnTrustDeviceProfileInactive(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnDeviceAclInactiveByDelete_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnDeviceAclInactiveByDelete_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnDeviceAclInactiveByDelete(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnDeviceAclInactiveByUpdate_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnDeviceAclInactiveByUpdate_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnDeviceAclInactiveByUpdate(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnAccountAclDelete_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnAccountAclDelete_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnAccountAclDelete(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnAccountAclInactive_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnAccountAclInactive_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnAccountAclInactive(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnAccountAclAdd_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnAccountAclAdd_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnAccountAclAdd(Profile);
+    EXPECT_NE(ret, DP_SUCCESS);
+}
+
+/*
+ * @tc.name: OnAccountAclActive_001
+ * @tc.desc: Normal testCase of ProfileChangeListenerProxyTest for CRUD
+ * @tc.type: FUNC
+ */
+HWTEST_F(ProfileChangeListenerProxyTest, OnAccountAclActive_001, TestSize.Level1)
+{
+    TrustDeviceProfile Profile;
+    OHOS::DistributedDeviceProfile::ProfileListenerProxy proxy(nullptr);
+    int32_t ret = proxy.OnAccountAclActive(Profile);
     EXPECT_NE(ret, DP_SUCCESS);
 }
 } // namespace DistributedDeviceProfile

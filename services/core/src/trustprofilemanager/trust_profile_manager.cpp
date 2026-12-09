@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -14,22 +14,25 @@
  */
 
 #include "trust_profile_manager.h"
-#include "cJSON.h"
-#include "subscribe_profile_manager.h"
-#include "distributed_device_profile_log.h"
-#include "rdb_adapter.h"
-#include "profile_utils.h"
-#include "device_manager.h"
-#include "distributed_device_profile_constants.h"
-#include "distributed_device_profile_errors.h"
 #include "accesser.h"
 #include "accessee.h"
+#include "cJSON.h"
+#include "distributed_device_profile_constants.h"
+#include "distributed_device_profile_errors.h"
+#include "distributed_device_profile_log.h"
+#include "device_manager.h"
+#include "profile_utils.h"
+#include "rdb_adapter.h"
+#include "subscribe_profile_manager.h"
+#include "service_info_manager.h"
+#include "values_bucket.h"
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
 IMPLEMENT_SINGLE_INSTANCE(TrustProfileManager);
+using namespace OHOS::NativeRdb;
 namespace {
-    const std::string TAG = "TrustProfileManager";
+    constexpr char TAG[] = "TrustProfileManager";
     const std::string NAME = "name";
 }
 
@@ -108,31 +111,55 @@ int32_t TrustProfileManager::PutTrustDeviceProfile(const TrustDeviceProfile& pro
 int32_t TrustProfileManager::PutAccessControlProfile(const AccessControlProfile& profile)
 {
     AccessControlProfile accessControlProfile(profile);
-    bool isExists = false;
+    bool isUserAclExists = false;
+    bool isAccountAclExists = false;
+    bool aclExisted = false;
+    int32_t ret = PutAclRecord(accessControlProfile, isUserAclExists, isAccountAclExists, aclExisted);
+    if (ret != DP_SUCCESS || aclExisted) {
+        return ret;
+    }
+    int32_t putRet = this->PutAclCheck(accessControlProfile, isUserAclExists, isAccountAclExists);
+    if (putRet != DP_SUCCESS) {
+        HILOGE("PutAclCheck failed");
+        return putRet;
+    }
+    DistributedHardware::DeviceManager::GetInstance().DpAclAdd(accessControlProfile.GetAccessControlId(),
+        accessControlProfile.GetTrustDeviceId(), accessControlProfile.GetBindType());
+    HILOGI("end!");
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::PutAclRecord(AccessControlProfile& accessControlProfile,
+    bool& isUserAclExists, bool& isAccountAclExists, bool& aclExisted)
+{
+    aclExisted = false;
+    std::lock_guard<std::mutex> lock(aclMutex_);
+    CheckDeviceIdAndUserIdExists(accessControlProfile, isUserAclExists);
+    CheckAccountAclExists(accessControlProfile, isAccountAclExists);
+    int32_t ret = this->SetAccessControlProfileId(accessControlProfile);
+    if (ret != DP_SUCCESS) {
+        HILOGE("SetAccessControlProfileId failed");
+        return ret;
+    }
+    ret = this->PutAccesserProfile(accessControlProfile);
+    if (ret != DP_SUCCESS) {
+        HILOGE("PutAccesserProfile failed");
+        return ret;
+    }
+    ret = this->PutAccesseeProfile(accessControlProfile);
+    if (ret != DP_SUCCESS) {
+        HILOGE("PutAccesseeProfile failed");
+        return ret;
+    }
+    if (IsAclExists(accessControlProfile) == DP_DATA_EXISTS) {
+        HILOGE("acl is exists");
+        aclExisted = true;
+        return DP_SUCCESS;
+    }
+    ValuesBucket values;
+    ProfileUtils::AccessControlProfileToEntries(accessControlProfile, values);
     {
-        std::lock_guard<std::mutex> lock(aclMutex_);
-        CheckDeviceIdAndUserIdExists(profile, isExists);
-        int32_t ret = this->SetAccessControlProfileId(accessControlProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("SetAccessControlProfileId failed");
-            return ret;
-        }
-        ret = this->PutAccesserProfile(accessControlProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("PutAccesserProfile failed");
-            return ret;
-        }
-        ret = this->PutAccesseeProfile(accessControlProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("PutAccesseeProfile failed");
-            return ret;
-        }
-        if (IsAclExists(accessControlProfile) == DP_DATA_EXISTS) {
-            HILOGE("acl is exists");
-            return DP_SUCCESS;
-        }
-        ValuesBucket values;
-        ProfileUtils::AccessControlProfileToEntries(accessControlProfile, values);
+        std::lock_guard<std::mutex> rdbLock(rdbMutex_);
         if (rdbStore_ == nullptr) {
             HILOGE("rdbStore_ is nullptr");
             return DP_GET_RDBSTORE_FAIL;
@@ -142,16 +169,8 @@ int32_t TrustProfileManager::PutAccessControlProfile(const AccessControlProfile&
             HILOGE("accesscontrol_table insert failed");
             return DP_PUT_ACL_PROFILE_FAIL;
         }
-        HILOGI("PutAclProfile : %{public}s", accessControlProfile.dump().c_str());
     }
-    int32_t putRet = this->PutAclCheck(accessControlProfile, isExists);
-    if (putRet != DP_SUCCESS) {
-        HILOGE("PutAclCheck failed");
-        return putRet;
-    }
-    DistributedHardware::DeviceManager::GetInstance().DpAclAdd(accessControlProfile.GetAccessControlId(),
-        accessControlProfile.GetTrustDeviceId(), accessControlProfile.GetBindType());
-    HILOGI("end!");
+    HILOGI("PutAclProfile : %{public}s", accessControlProfile.dump().c_str());
     return DP_SUCCESS;
 }
 
@@ -216,15 +235,18 @@ int32_t TrustProfileManager::UpdateAccessControlProfile(const AccessControlProfi
         ValuesBucket values;
         ProfileUtils::AccessControlProfileToEntries(profile, values);
         int32_t changeRowCnt = CHANGEROWCNT_INIT;
-        if (rdbStore_ == nullptr) {
-            HILOGE("rdbStore_ is nullptr");
-            return DP_GET_RDBSTORE_FAIL;
-        }
-        ret = rdbStore_->Update(changeRowCnt, ACCESS_CONTROL_TABLE, values, ACCESSCONTROLID_EQUAL_CONDITION,
-            std::vector<ValueObject>{ ValueObject(profile.GetAccessControlId()) });
-        if (ret != DP_SUCCESS) {
-            HILOGE("update accesscontrol_table failed");
-            return DP_UPDATE_ACL_PROFILE_FAIL;
+        {
+            std::lock_guard<std::mutex> rdbLock(rdbMutex_);
+            if (rdbStore_ == nullptr) {
+                HILOGE("rdbStore_ is nullptr");
+                return DP_GET_RDBSTORE_FAIL;
+            }
+            ret = rdbStore_->Update(changeRowCnt, ACCESS_CONTROL_TABLE, values, ACCESSCONTROLID_EQUAL_CONDITION,
+                std::vector<ValueObject>{ ValueObject(profile.GetAccessControlId()) });
+            if (ret != DP_SUCCESS) {
+                HILOGE("update accesscontrol_table failed");
+                return DP_UPDATE_ACL_PROFILE_FAIL;
+            }
         }
     }
     this->NotifyCheck(profile, oldProfile);
@@ -1003,7 +1025,7 @@ int32_t TrustProfileManager::GetAllAccessControlProfiles(std::vector<AccessContr
     if (profiles.empty()) {
         return DP_NOT_FIND_DATA;
     }
-    HILOGI("end!");
+    HILOGD("end!");
     return DP_SUCCESS;
 }
 
@@ -1484,7 +1506,7 @@ int32_t TrustProfileManager::GetAccessControlProfile(std::shared_ptr<ResultSet> 
     int32_t rowCount = ROWCOUNT_INIT;
     accesserResultSet->GetRowCount(rowCount);
     if (rowCount == 0) {
-        HILOGE("not find data");
+        HILOGE("accesser table not find data by accesserId : %{public}" PRId64 "", accesserId);
         accesserResultSet->Close();
         return DP_NOT_FIND_DATA;
     }
@@ -1496,7 +1518,7 @@ int32_t TrustProfileManager::GetAccessControlProfile(std::shared_ptr<ResultSet> 
     }
     accesseeResultSet->GetRowCount(rowCount);
     if (rowCount == 0) {
-        HILOGE("not find data");
+        HILOGE("accessee table not find data by accesseeId : %{public}" PRId64 "", accesseeId);
         accesserResultSet->Close();
         accesseeResultSet->Close();
         return DP_NOT_FIND_DATA;
@@ -1898,16 +1920,19 @@ int32_t TrustProfileManager::UpdateAclCheck(const AccessControlProfile& profile,
     return DP_SUCCESS;
 }
 
-int32_t TrustProfileManager::PutAclCheck(const AccessControlProfile& profile, bool peerDevInfoExists)
+int32_t TrustProfileManager::PutAclCheck(const AccessControlProfile& profile,
+    bool isUserAclExists, bool isAccountAclExists)
 {
     TrustDeviceProfile trustProfile;
     ProfileUtils::ConvertToTrustDeviceProfile(profile, trustProfile);
-    if (!peerDevInfoExists && !IsLnnAcl(profile)) {
-        int32_t ret = SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileAdd(trustProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("NotifyTrustDeviceProfileAdd failed");
-            return DP_NOTIFY_TRUST_DEVICE_FAIL;
-        }
+    if (!isUserAclExists && !IsLnnAcl(profile)) {
+        SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileAdd(trustProfile);
+    }
+    if (!isAccountAclExists && !IsLnnAcl(profile)) {
+        std::vector<int64_t> serviceIdList;
+        QueryServiceIdList(profile, serviceIdList);
+        trustProfile.SetServiceIdList(serviceIdList);
+        SubscribeProfileManager::GetInstance().NotifyAccountAclAdd(trustProfile);
     }
     std::string trustDeviceId = profile.GetTrustDeviceId();
     std::shared_ptr<ResultSet> resultSet = GetResultSet(SELECT_TRUST_DEVICE_TABLE_WHERE_DEVICEID,
@@ -1993,7 +2018,7 @@ int32_t TrustProfileManager::CheckDeviceIdAndUserIdActive(const AccessControlPro
             localDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
             localUserId == aclProfile.GetAccessee().GetAccesseeUserId())) {
             resultCount++;
-            HILOGE("localUserId and peerUserId have active acl exist");
+            HILOGE("localUserId and peerUserId have active acl exist, resultCount:%{public}d", resultCount);
         }
     }
     return DP_SUCCESS;
@@ -2001,6 +2026,7 @@ int32_t TrustProfileManager::CheckDeviceIdAndUserIdActive(const AccessControlPro
 
 int32_t TrustProfileManager::CheckDeviceIdAndUserIdExists(const AccessControlProfile& profile, bool& isExists)
 {
+    isExists = false;
     std::string peerDeviceId = profile.GetTrustDeviceId();
     std::string localDeviceId = profile.GetAccessee().GetAccesseeDeviceId();
     int32_t peerUserId = profile.GetAccesser().GetAccesserUserId();
@@ -2039,6 +2065,7 @@ int32_t TrustProfileManager::CheckDeviceIdAndUserIdExists(const AccessControlPro
 
 int32_t TrustProfileManager::NotifyCheck(const AccessControlProfile& profile, const AccessControlProfile& oldProfile)
 {
+    NotifyAccountAclCheck(profile, oldProfile);
     int32_t resultCount = 0;
     int32_t ret = CheckDeviceIdAndUserIdActive(profile, resultCount);
     if (ret != DP_SUCCESS) {
@@ -2058,9 +2085,18 @@ int32_t TrustProfileManager::NotifyCheck(const AccessControlProfile& profile, co
     }
     if (resultCount == 0 && profile.GetStatus() == STATUS_INACTIVE &&
         oldProfile.GetStatus() == STATUS_ACTIVE && !IsLnnAcl(profile)) {
-        int32_t ret = SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileInactive(trustProfile);
+        ret = SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileInactive(trustProfile);
         if (ret != DP_SUCCESS) {
             HILOGE("NotifyTrustDeviceProfileInactive failed");
+            return DP_NOTIFY_TRUST_DEVICE_FAIL;
+        }
+    }
+    bool isExists = false;
+    CheckDeviceIdActiveAclExists(profile, isExists);
+    if (!isExists && !IsLnnAcl(profile)) {
+        ret = SubscribeProfileManager::GetInstance().NotifyDeviceAclInactiveByUpdate(trustProfile);
+        if (ret != DP_SUCCESS) {
+            HILOGE("NotifyDeviceAclInactiveByUpdate failed");
             return DP_NOTIFY_TRUST_DEVICE_FAIL;
         }
     }
@@ -2112,11 +2148,18 @@ int32_t TrustProfileManager::DeleteTrustDeviceCheck(const AccessControlProfile& 
     bool isExists = false;
     CheckDeviceIdAndUserIdExists(profile, isExists);
     if (!isExists && !IsLnnAcl(profile)) {
-        int32_t ret = SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileDelete(trustProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("NotifyTrustDeviceProfileDelete failed");
-            return DP_NOTIFY_TRUST_DEVICE_FAIL;
-        }
+        SubscribeProfileManager::GetInstance().NotifyTrustDeviceProfileDelete(trustProfile);
+    }
+    CheckDeviceIdActiveAclExists(profile, isExists);
+    if (!isExists && !IsLnnAcl(profile)) {
+        SubscribeProfileManager::GetInstance().NotifyDeviceAclInactiveByDelete(trustProfile);
+    }
+    CheckAccountAclExists(profile, isExists);
+    if (!isExists && !IsLnnAcl(profile)) {
+        std::vector<int64_t> serviceIdList;
+        QueryServiceIdList(profile, serviceIdList);
+        trustProfile.SetServiceIdList(serviceIdList);
+        SubscribeProfileManager::GetInstance().NotifyAccountAclDelete(trustProfile);
     }
     std::shared_ptr<ResultSet> resultSet = GetResultSet(SELECT_ACCESS_CONTROL_TABLE_WHERE_TRUSTDEVICEID,
         std::vector<ValueObject>{ ValueObject(profile.GetTrustDeviceId()) });
@@ -2127,25 +2170,13 @@ int32_t TrustProfileManager::DeleteTrustDeviceCheck(const AccessControlProfile& 
     int32_t rowCount = ROWCOUNT_INIT;
     resultSet->GetRowCount(rowCount);
     resultSet->Close();
-    int32_t ret = RET_INIT;
     if (rowCount == DELETE_TRUST_CONDITION) {
-        ret = this->DeleteTrustDeviceProfile(profile.GetTrustDeviceId());
-        if (ret != DP_SUCCESS) {
-            HILOGE("DeleteTrustDeviceProfile failed");
-            return DP_DELETE_TRUST_DEVICE_PROFILE_FAIL;
-        }
-    } else {
-        int32_t status = STATUS_INIT;
-        this->GetResultStatus(profile.GetTrustDeviceId(), status);
-        TrustDeviceProfile trustDeviceProfile(trustProfile);
-        trustDeviceProfile.SetStatus(status);
-        ret = this->UpdateTrustDeviceProfile(trustDeviceProfile);
-        if (ret != DP_SUCCESS) {
-            HILOGE("UpdateTrustDeviceProfile failed");
-            return DP_UPDATE_TRUST_DEVICE_PROFILE_FAIL;
-        }
+        return DeleteTrustDeviceProfile(profile.GetTrustDeviceId());
     }
-    return DP_SUCCESS;
+    int32_t status = STATUS_INIT;
+    GetResultStatus(profile.GetTrustDeviceId(), status);
+    trustProfile.SetStatus(status);
+    return UpdateTrustDeviceProfile(trustProfile);
 }
 
 void TrustProfileManager::RemoveLnnAcl(std::vector<AccessControlProfile>& profiles)
@@ -2219,6 +2250,380 @@ int32_t TrustProfileManager::AddAceeCreIdColumnToAceeTable()
         HILOGE("add column accesseeCredentialId to acee table failed");
         return DP_CREATE_TABLE_FAIL;
     }
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::GetUserIdBySessionKeyId(int32_t sessionKeyId, int32_t& userId)
+{
+    std::lock_guard<std::mutex> lock(aclMutex_);
+    std::shared_ptr<ResultSet> accesserResultSet =
+        GetResultSet(SELECT_ACCESSER_TABLE_WHERE_SESSIONKEYID,
+            std::vector<ValueObject>{ ValueObject(sessionKeyId)});
+    if (accesserResultSet == nullptr) {
+        HILOGE("accesserResultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    int32_t rowCount = ROWCOUNT_INIT;
+    int32_t columnIndex = COLUMNINDEX_INIT;
+    accesserResultSet->GetRowCount(rowCount);
+    if (rowCount > 0) {
+        while (accesserResultSet->GoToNextRow() == DP_SUCCESS) {
+            accesserResultSet->GetColumnIndex(ACCESSER_USER_ID, columnIndex);
+            accesserResultSet->GetInt(columnIndex, userId);
+        }
+        accesserResultSet->Close();
+        return DP_SUCCESS;
+    }
+    accesserResultSet->Close();
+
+    std::shared_ptr<ResultSet> accesseeResultSet =
+        GetResultSet(SELECT_ACCESSEE_TABLE_WHERE_SESSIONKEYID,
+            std::vector<ValueObject>{ ValueObject(sessionKeyId)});
+    if (accesseeResultSet == nullptr) {
+        HILOGE("accesseeResultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    accesseeResultSet->GetRowCount(rowCount);
+    if (rowCount <= 0) {
+        accesseeResultSet->Close();
+        return DP_NOT_FIND_DATA;
+    }
+    while (accesseeResultSet->GoToNextRow() == DP_SUCCESS) {
+        accesseeResultSet->GetColumnIndex(ACCESSEE_USER_ID, columnIndex);
+        accesseeResultSet->GetInt(columnIndex, userId);
+    }
+    accesseeResultSet->Close();
+    return DP_SUCCESS;
+}
+
+bool TrustProfileManager::CheckSessionKeyIdExists(int32_t sessionKeyId)
+{
+    std::lock_guard<std::mutex> lock(aclMutex_);
+    std::shared_ptr<ResultSet> accesserResultSet =
+        GetResultSet(SELECT_ACCESSER_TABLE_WHERE_SESSIONKEYID,
+            std::vector<ValueObject>{ ValueObject(sessionKeyId)});
+    if (accesserResultSet == nullptr) {
+        HILOGE("accesserResultSet is nullptr");
+        return false;
+    }
+    int32_t rowCount = ROWCOUNT_INIT;
+    accesserResultSet->GetRowCount(rowCount);
+    accesserResultSet->Close();
+    if (rowCount > 0) {
+        return true;
+    }
+
+    std::shared_ptr<ResultSet> accesseeResultSet =
+        GetResultSet(SELECT_ACCESSEE_TABLE_WHERE_SESSIONKEYID,
+            std::vector<ValueObject>{ ValueObject(sessionKeyId)});
+    if (accesseeResultSet == nullptr) {
+        HILOGE("accesseeResultSet is nullptr");
+        return false;
+    }
+    accesseeResultSet->GetRowCount(rowCount);
+    accesseeResultSet->Close();
+    if (rowCount <= 0) {
+        return false;
+    }
+    return true;
+}
+
+int32_t TrustProfileManager::CheckDeviceIdActiveAclExists(const AccessControlProfile& profile, bool& isExists)
+{
+    isExists = false;
+    std::string peerDeviceId = profile.GetTrustDeviceId();
+    std::vector<AccessControlProfile> aclProfiles;
+    int32_t ret = GetAllAccessControlProfiles(aclProfiles);
+    if (ret != DP_SUCCESS) {
+        HILOGE("GetAllAccessControlProfiles failed");
+        return ret;
+    }
+    RemoveLnnAcl(aclProfiles);
+    for (auto aclProfile : aclProfiles) {
+        if (peerDeviceId != aclProfile.GetTrustDeviceId()) {
+            continue;
+        }
+        if (aclProfile.GetStatus() == STATUS_ACTIVE) {
+            isExists = true;
+            HILOGE("peerDeviceId active acl exist");
+            break;
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::CheckAccountAclExists(const AccessControlProfile& profile, bool& isExists)
+{
+    isExists = false;
+    std::string peerDeviceId = profile.GetTrustDeviceId();
+    std::string localDeviceId = profile.GetAccessee().GetAccesseeDeviceId();
+    int32_t peerUserId = profile.GetAccesser().GetAccesserUserId();
+    int32_t localUserId = profile.GetAccessee().GetAccesseeUserId();
+    std::string peerAccountId = profile.GetAccesser().GetAccesserAccountId();
+    std::string localAccountId = profile.GetAccessee().GetAccesseeAccountId();
+    if (profile.GetAccessee().GetAccesseeDeviceId() == peerDeviceId) {
+        peerUserId = profile.GetAccessee().GetAccesseeUserId();
+        localUserId = profile.GetAccesser().GetAccesserUserId();
+        localDeviceId = profile.GetAccesser().GetAccesserDeviceId();
+        peerAccountId = profile.GetAccessee().GetAccesseeAccountId();
+        localAccountId = profile.GetAccesser().GetAccesserAccountId();
+    }
+    std::vector<AccessControlProfile> aclProfiles;
+    int32_t ret = GetAllAccessControlProfiles(aclProfiles);
+    if (ret != DP_SUCCESS) {
+        HILOGE("GetAllAccessControlProfiles failed");
+        return ret;
+    }
+    RemoveLnnAcl(aclProfiles);
+    for (auto aclProfile : aclProfiles) {
+        if (peerDeviceId != aclProfile.GetTrustDeviceId()) {
+            continue;
+        }
+        if ((localDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+            localUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+            localAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+            peerDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+            peerUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+            peerAccountId == aclProfile.GetAccessee().GetAccesseeAccountId()) ||
+            (peerDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+            peerUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+            peerAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+            localDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+            localUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+            localAccountId == aclProfile.GetAccessee().GetAccesseeAccountId())) {
+            isExists = true;
+            HILOGE("localUserId and peerUserId acl exist");
+            break;
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::CheckAccountAclActiveCount(const AccessControlProfile& profile, int32_t& resultCount)
+{
+    std::string peerDeviceId = profile.GetTrustDeviceId();
+    std::string localDeviceId = profile.GetAccessee().GetAccesseeDeviceId();
+    int32_t peerUserId = profile.GetAccesser().GetAccesserUserId();
+    int32_t localUserId = profile.GetAccessee().GetAccesseeUserId();
+    std::string peerAccountId = profile.GetAccesser().GetAccesserAccountId();
+    std::string localAccountId = profile.GetAccessee().GetAccesseeAccountId();
+    if (profile.GetAccessee().GetAccesseeDeviceId() == peerDeviceId) {
+        peerUserId = profile.GetAccessee().GetAccesseeUserId();
+        localUserId = profile.GetAccesser().GetAccesserUserId();
+        localDeviceId = profile.GetAccesser().GetAccesserDeviceId();
+        peerAccountId = profile.GetAccessee().GetAccesseeAccountId();
+        localAccountId = profile.GetAccesser().GetAccesserAccountId();
+    }
+    std::vector<AccessControlProfile> aclProfiles;
+    int32_t ret = GetAllAccessControlProfiles(aclProfiles);
+    if (ret != DP_SUCCESS) {
+        HILOGE("GetAllAccessControlProfiles failed");
+        return ret;
+    }
+    RemoveLnnAcl(aclProfiles);
+    for (auto aclProfile : aclProfiles) {
+        if (peerDeviceId != aclProfile.GetTrustDeviceId() ||
+            STATUS_ACTIVE != aclProfile.GetStatus()) {
+            continue;
+        }
+        if ((localDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+            localUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+            localAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+            peerDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+            peerUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+            peerAccountId == aclProfile.GetAccessee().GetAccesseeAccountId()) ||
+            (peerDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+            peerUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+            peerAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+            localDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+            localUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+            localAccountId == aclProfile.GetAccessee().GetAccesseeAccountId())) {
+            resultCount++;
+            HILOGE("localUserId and peerUserId have active acl exist, resultCount:%{public}d", resultCount);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::NotifyAccountAclCheck(const AccessControlProfile &profile,
+    const AccessControlProfile &oldProfile)
+{
+    int32_t accountAclActiveCount = 0;
+    int32_t ret = CheckAccountAclActiveCount(profile, accountAclActiveCount);
+    if (ret != DP_SUCCESS) {
+        HILOGE("CheckAccountAclActiveCount failed");
+        return DP_NOTIFY_TRUST_DEVICE_FAIL;
+    }
+    TrustDeviceProfile trustProfile;
+    ProfileUtils::ConvertToTrustDeviceProfile(profile, trustProfile);
+    std::vector<int64_t> serviceIdList;
+    QueryServiceIdList(profile, serviceIdList);
+    trustProfile.SetServiceIdList(serviceIdList);
+    if (accountAclActiveCount == 0 && profile.GetStatus() == STATUS_INACTIVE &&
+        oldProfile.GetStatus() == STATUS_ACTIVE && !IsLnnAcl(profile)) {
+        ret = SubscribeProfileManager::GetInstance().NotifyAccountAclInactive(trustProfile);
+        if (ret != DP_SUCCESS) {
+            HILOGE("NotifyAccountAclInactive failed");
+            return DP_NOTIFY_TRUST_DEVICE_FAIL;
+        }
+    }
+    if (accountAclActiveCount == 1 && profile.GetStatus() == STATUS_ACTIVE &&
+        oldProfile.GetStatus() == STATUS_INACTIVE && !IsLnnAcl(profile)) {
+        ret = SubscribeProfileManager::GetInstance().NotifyAccountAclActive(trustProfile);
+        if (ret != DP_SUCCESS) {
+            HILOGE("NotifyAccountAclActive failed");
+            return DP_NOTIFY_TRUST_DEVICE_FAIL;
+        }
+    }
+    return DP_SUCCESS;
+}
+
+bool TrustProfileManager::IsMatchingAclProfile(const AccessControlProfile& aclProfile,
+    const ProfileQueryParams& params)
+{
+    if (params.peerDeviceId != aclProfile.GetTrustDeviceId()) {
+        return false;
+    }
+    bool fwdMatch = (params.localDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+        params.localUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+        params.localAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+        params.peerDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+        params.peerUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+        params.peerAccountId == aclProfile.GetAccessee().GetAccesseeAccountId());
+    bool revMatch = (params.peerDeviceId == aclProfile.GetAccesser().GetAccesserDeviceId() &&
+        params.peerUserId == aclProfile.GetAccesser().GetAccesserUserId() &&
+        params.peerAccountId == aclProfile.GetAccesser().GetAccesserAccountId() &&
+        params.localDeviceId == aclProfile.GetAccessee().GetAccesseeDeviceId() &&
+        params.localUserId == aclProfile.GetAccessee().GetAccesseeUserId() &&
+        params.localAccountId == aclProfile.GetAccessee().GetAccesseeAccountId());
+    return fwdMatch || revMatch;
+}
+
+void TrustProfileManager::CollectSameAccountServiceIds(const std::string& peerDeviceId,
+    int32_t peerUserId, std::vector<int64_t>& serviceIdList)
+{
+    std::vector<ServiceInfo> serviceInfoList;
+    ServiceInfoManager::GetInstance().GetAllServiceInfoList(serviceInfoList);
+    for (const auto& serviceInfo : serviceInfoList) {
+        if (serviceInfo.GetUdid() != peerDeviceId || serviceInfo.GetUserId() != peerUserId) {
+            continue;
+        }
+        serviceIdList.emplace_back(serviceInfo.GetServiceId());
+    }
+}
+
+ProfileQueryParams TrustProfileManager::BuildProfileQueryParams(const AccessControlProfile &profile)
+{
+    ProfileQueryParams params;
+    params.peerDeviceId = profile.GetTrustDeviceId();
+    params.localDeviceId = profile.GetAccessee().GetAccesseeDeviceId();
+    params.peerUserId = profile.GetAccesser().GetAccesserUserId();
+    params.peerAccountId = profile.GetAccesser().GetAccesserAccountId();
+    params.localUserId = profile.GetAccessee().GetAccesseeUserId();
+    params.localAccountId = profile.GetAccessee().GetAccesseeAccountId();
+    if (profile.GetAccessee().GetAccesseeDeviceId() == params.peerDeviceId) {
+        params.peerUserId = profile.GetAccessee().GetAccesseeUserId();
+        params.localUserId = profile.GetAccesser().GetAccesserUserId();
+        params.localDeviceId = profile.GetAccesser().GetAccesserDeviceId();
+        params.peerAccountId = profile.GetAccessee().GetAccesseeAccountId();
+        params.localAccountId = profile.GetAccesser().GetAccesserAccountId();
+    }
+    return params;
+}
+
+void TrustProfileManager::CollectServiceIdsFromProfile(const AccessControlProfile &aclProfile,
+    const ProfileQueryParams &params, std::vector<int64_t> &serviceIdList)
+{
+    if (aclProfile.GetBindType() == static_cast<uint32_t>(BindType::SAME_ACCOUNT)) {
+        CollectSameAccountServiceIds(params.peerDeviceId, params.peerUserId, serviceIdList);
+        return;
+    }
+    int64_t serviceId = 0;
+    if (ParseServiceIdFromJson(aclProfile.GetAccessee().GetAccesseeExtraData(), serviceId) == DP_SUCCESS) {
+        serviceIdList.emplace_back(serviceId);
+    }
+    return;
+}
+
+int32_t TrustProfileManager::QueryServiceIdList(const AccessControlProfile &profile,
+    std::vector<int64_t> &serviceIdList)
+{
+    ProfileQueryParams params = BuildProfileQueryParams(profile);
+    std::vector<AccessControlProfile> aclProfiles;
+    int32_t ret = GetAllAccessControlProfiles(aclProfiles);
+    if (ret != DP_SUCCESS) {
+        HILOGE("GetAllAccessControlProfiles failed");
+        return ret;
+    }
+    RemoveLnnAcl(aclProfiles);
+    bool isProfileInDb = false;
+    for (const auto& aclProfile : aclProfiles) {
+        if (aclProfile.GetAccessControlId() == profile.GetAccessControlId()) {
+            isProfileInDb = true;
+        }
+        if (!IsMatchingAclProfile(aclProfile, params)) {
+            continue;
+        }
+        CollectServiceIdsFromProfile(aclProfile, params, serviceIdList);
+    }
+    if (!isProfileInDb) {
+        CollectServiceIdsFromProfile(profile, params, serviceIdList);
+    }
+    HILOGI("Params.peerDeviceId : %{public}s, Params.peerUserId : %{public}d, Params.peerAccountId : %{public}s,\
+        serviceIdListSize : %{public}zu", ProfileUtils::GetAnonyString(params.peerDeviceId).c_str(),
+        params.peerUserId, ProfileUtils::GetAnonyString(params.peerAccountId).c_str(), serviceIdList.size());
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::ParseServiceIdFromJson(const std::string& jsonStr, int64_t& serviceId)
+{
+    if (jsonStr.empty()) {
+        HILOGW("jsonStr is empty");
+        return DP_INVALID_PARAMS;
+    }
+    cJSON* json = cJSON_Parse(jsonStr.c_str());
+    if (!cJSON_IsObject(json)) {
+        HILOGW("cJSON_Parse jsonStr fail!");
+        cJSON_Delete(json);
+        return DP_INVALID_PARAMS;
+    }
+    cJSON* item = cJSON_GetObjectItemCaseSensitive(json, SERVICEID.c_str());
+    if (item == NULL || !cJSON_IsNumber(item)) {
+        HILOGW("serviceId not found or not a number");
+        cJSON_Delete(json);
+        return DP_INVALID_PARAMS;
+    }
+    double numberValue = cJSON_GetNumberValue(item);
+    if (numberValue != static_cast<int64_t>(numberValue) || numberValue < INT64_MIN || numberValue > INT64_MAX) {
+        HILOGW("serviceId value is not a valid integer");
+        cJSON_Delete(json);
+        return DP_INVALID_PARAMS;
+    }
+    serviceId = static_cast<int64_t>(numberValue);
+    cJSON_Delete(json);
+    return DP_SUCCESS;
+}
+
+int32_t TrustProfileManager::ParseAccountIdFromJson(const std::string& jsonStr, std::string& accountId)
+{
+    if (jsonStr.empty()) {
+        HILOGW("jsonStr is empty");
+        return DP_INVALID_PARAMS;
+    }
+    cJSON* json = cJSON_Parse(jsonStr.c_str());
+    if (!cJSON_IsObject(json)) {
+        HILOGW("cJSON_Parse jsonStr fail!");
+        cJSON_Delete(json);
+        return DP_INVALID_PARAMS;
+    }
+    cJSON* item = cJSON_GetObjectItemCaseSensitive(json, ACCOUNTID.c_str());
+    if (item == NULL || !cJSON_IsString(item)) {
+        HILOGW("accountId not found or not a string");
+        cJSON_Delete(json);
+        return DP_INVALID_PARAMS;
+    }
+    accountId = item->valuestring;
+    cJSON_Delete(json);
     return DP_SUCCESS;
 }
 } // namespace DistributedDeviceProfile

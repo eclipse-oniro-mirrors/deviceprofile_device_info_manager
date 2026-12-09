@@ -1,4 +1,4 @@
-# Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+# Copyright (c) 2023-2026 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -94,6 +94,11 @@ ohos_unittest("distributed_device_profile_client_kv_new_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("device_profile_manager_new_test") {
@@ -104,6 +109,11 @@ ohos_unittest("device_profile_manager_new_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("ClientRdbTest") {
@@ -114,11 +124,20 @@ ohos_unittest("ClientRdbTest") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("dp_dumper_new_test") {
   module_out_path = module_output_path
-  sources = [ "unittest/dp_dumper_test.cpp" ]
+  include_dirs = [ "${device_profile_service}/test/unittest/mock" ]
+  sources = [
+    "unittest/dp_dumper_test.cpp",
+    "unittest/mock/ipc_skeleton_mock.cpp",
+  ]
   configs = device_profile_configs
   deps = device_profile_deps
   external_deps = device_profile_external_deps
@@ -134,6 +153,11 @@ ohos_unittest("profile_cache_new_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("profile_utils_new_test") {
@@ -184,6 +208,11 @@ ohos_unittest("DPSubscribeInfoTest") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("PermissionManagerTest") {
@@ -224,6 +253,11 @@ ohos_unittest("device_profile_manager_new_three_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("content_sensor_pasteboard_info_test") {
@@ -304,6 +338,11 @@ ohos_unittest("subscribe_profile_manager_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("sync_completed_callback_test") {
@@ -314,6 +353,11 @@ ohos_unittest("sync_completed_callback_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("dp_profile_service_new_test") {
@@ -348,6 +392,11 @@ ohos_unittest("distributed_device_profile_stub_new_test") {
     "-Dprivate=public",
     "-Dprotected=public",
   ]
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("content_sensor_manager_utils_test") {
@@ -390,6 +439,23 @@ ohos_unittest("switch_adapter_test") {
   subsystem_name = "deviceprofile"
 }
 
+# Isolate invalid-parameter cases from the production service implementation.
+ohos_unittest("RefreshLocalSwitchProfileTest") {
+  module_out_path = module_output_path
+  sources = [
+    "${device_profile_service}/src/deviceprofilemanager/switch_profile_manager.cpp",
+    "${device_profile_service}/src/utils/profile_control_utils.cpp",
+    "unittest/mock/local_switch_profile_mock.cpp",
+    "unittest/refresh_local_switch_profile_test.cpp",
+  ]
+  configs = device_profile_configs
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = device_profile_external_deps -
+                  [ "device_manager:devicemanagersdk" ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
 ohos_unittest("profile_control_utils_test") {
   module_out_path = module_output_path
   sources = [ "unittest/profile_control_utils_test.cpp" ]
@@ -408,6 +474,11 @@ ohos_unittest("static_profile_manager_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("switch_profile_manager_test") {
@@ -423,6 +494,16 @@ ohos_unittest("switch_profile_manager_test") {
 ohos_unittest("trust_Device_Profile_test") {
   module_out_path = module_output_path
   sources = [ "unittest/trust_device_profile_test.cpp" ]
+  configs = device_profile_configs
+  deps = device_profile_deps
+  external_deps = device_profile_external_deps
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("trust_profile_manager_two_test") {
+  module_out_path = module_output_path
+  sources = [ "unittest/trust_profile_manager_two_test.cpp" ]
   configs = device_profile_configs
   deps = device_profile_deps
   external_deps = device_profile_external_deps
@@ -538,6 +619,11 @@ ohos_unittest("distributed_device_profile_client_test") {
   external_deps = device_profile_external_deps
   part_name = "device_info_manager"
   subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
 }
 
 ohos_unittest("distributed_device_profile_proxy_test") {
@@ -573,6 +659,12 @@ ohos_unittest("subscribe_profile_manager_new_test") {
 group("unittest") {
   testonly = true
   deps = [
+    ":RefreshLocalSwitchProfileTest",
+    ":AssetAdapterTest",
+    ":DmsInfoCollectorTest",
+    ":LocalServiceInfoRdbAdapterTest",
+    ":ServiceInfoRdbAdapterTest",
+    ":SettingsDataManagerTest",
     ":ClientRdbTest",
     ":DPSubscribeInfoTest",
     ":IpcUtilsTest",
@@ -589,7 +681,6 @@ group("unittest") {
     ":device_profile_manager_new_two_test",
     ":distributed_device_profile_client_kv_new_test",
     ":distributed_device_profile_stub_new_test",
-    ":distributed_device_profile_client_test",
     ":distributed_device_profile_proxy_test",
     ":dp_account_common_event_test",
     ":dp_content_sensor_test",
@@ -602,6 +693,7 @@ group("unittest") {
     ":kv_sync_completed_listener_test",
     ":local_service_info_manager_test",
     ":multi_user_manager_test",
+    ":dp_account_query_test",
     ":product_info_dao_test",
     ":profile_cache_new_test",
     ":profile_control_utils_test",
@@ -620,10 +712,156 @@ group("unittest") {
     ":sync_options_new_test",
     ":sync_subscriber_death_recipient_test",
     ":trust_Device_Profile_test",
+    ":trust_profile_manager_two_test",
     ":business_event_manager_test",
     ":business_event_adapter_test",
   ]
   if (device_info_manager_supported_switch && !device_info_manager_common) {
     deps += [ ":switch_profile_manager_test" ]
   }
+  if (!device_info_manager_common) {
+    deps += [ ":distributed_device_profile_client_test" ]
+  }
+}
+
+# Uses official account sequenceables as an independent wire oracle.
+ohos_unittest("dp_account_query_test") {
+  module_out_path = module_output_path
+  sources = [
+    "unittest/dp_account_query_concurrency_test.cpp",
+    "unittest/dp_account_query_test.cpp",
+  ]
+  configs = device_profile_configs
+  deps = device_profile_deps
+  external_deps = device_profile_external_deps + [
+    "os_account:libaccountkits",
+    "os_account:os_account_innerkits",
+    "os_account:domain_account_innerkits",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+  sanitize = {
+    cfi = true
+    cfi_cross_dso = true
+    debug = false
+  }
+}
+
+config("file_coverage_test_config") {
+  cflags = [
+    "-Dprivate=public",
+    "-Dprotected=public",
+  ]
+}
+
+ohos_unittest("SettingsDataManagerTest") {
+  module_out_path = "device_info_manager/device_info_manager"
+  sources = [
+    "${device_profile_service}/src/datashare/settings_data_manager.cpp",
+    "unittest/settings_data_manager_test.cpp",
+  ]
+  configs = [
+    ":file_coverage_test_config",
+    "${device_profile_service}:device_info_manager_config",
+  ]
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "data_share:datashare_consumer",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "samgr:samgr_proxy",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("DmsInfoCollectorTest") {
+  module_out_path = "device_info_manager/device_info_manager"
+  sources = [
+    "${device_profile_service}/src/contentsensormanager/collector.cpp",
+    "${device_profile_service}/src/contentsensormanager/dms_info_collector.cpp",
+    "unittest/dms_info_collector_test.cpp",
+  ]
+  configs = [
+    ":file_coverage_test_config",
+    "${device_profile_service}:device_info_manager_config",
+  ]
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = [
+    "cJSON:cjson",
+    "c_utils:utils",
+    "dmsfwk:common_sdk",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "relational_store:native_rdb",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("AssetAdapterTest") {
+  module_out_path = "device_info_manager/device_info_manager"
+  sources = [
+    "${device_profile_service}/src/persistenceadapter/assetadapter/asset_adapter.cpp",
+    "unittest/asset_adapter_test.cpp",
+  ]
+  configs = [
+    ":file_coverage_test_config",
+    "${device_profile_service}:device_info_manager_config",
+  ]
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = [
+    "asset:asset_sdk",
+    "c_utils:utils",
+    "googletest:gmock",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("LocalServiceInfoRdbAdapterTest") {
+  module_out_path = "device_info_manager/device_info_manager"
+  sources = [
+    "${device_profile_service}/src/common/dp_services_constants.cpp",
+    "${device_profile_service}/src/persistenceadapter/rdbadapter/local_service_info_rdb_adapter.cpp",
+    "unittest/local_service_info_rdb_adapter_test.cpp",
+  ]
+  configs = [
+    ":file_coverage_test_config",
+    "${device_profile_service}:device_info_manager_config",
+  ]
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "relational_store:native_rdb",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
+}
+
+ohos_unittest("ServiceInfoRdbAdapterTest") {
+  module_out_path = "device_info_manager/device_info_manager"
+  sources = [
+    "${device_profile_service}/src/common/dp_services_constants.cpp",
+    "${device_profile_service}/src/persistenceadapter/rdbadapter/service_info_rdb_adapter.cpp",
+    "unittest/service_info_rdb_adapter_test.cpp",
+  ]
+  configs = [
+    ":file_coverage_test_config",
+    "${device_profile_service}:device_info_manager_config",
+  ]
+  deps = [ "${device_profile_common}:distributed_device_profile_common" ]
+  external_deps = [
+    "c_utils:utils",
+    "hilog:libhilog",
+    "ipc:ipc_core",
+    "relational_store:native_rdb",
+  ]
+  part_name = "device_info_manager"
+  subsystem_name = "deviceprofile"
 }

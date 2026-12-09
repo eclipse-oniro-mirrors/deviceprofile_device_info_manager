@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -45,9 +45,17 @@ namespace DistributedDeviceProfile {
 using namespace std::chrono_literals;
 
 namespace {
-    const std::string TAG = "Client";
+    constexpr char TAG[] = "Client";
     constexpr int32_t LOAD_SA_TIMEOUT_MS = 10000;
     constexpr int32_t MAX_RETRY_TIMES = 7;
+
+    bool IsRetryableError(int32_t code)
+    {
+        return code == DP_SERVICE_STOPPED ||
+            code == DP_LOAD_SERVICE_ERR ||
+            code == DP_ERR_DEAD_OBJECT ||
+            code == DP_BR_DEAD_REPLY;
+    }
 }
 
 IMPLEMENT_SINGLE_INSTANCE(DistributedDeviceProfileClient);
@@ -77,6 +85,10 @@ sptr<IDistributedDeviceProfile> DistributedDeviceProfileClient::LoadDeviceProfil
     }
     {
         std::unique_lock<std::mutex> lock(serviceLock_);
+        if (dpProxy_ != nullptr) {
+            HILOGI("Get profile Service success!");
+            return dpProxy_;
+        }
         proxyConVar_.wait_for(lock, std::chrono::milliseconds(LOAD_SA_TIMEOUT_MS),
             [this]() { return loadSystemAbilityFinish_; });
         loadSystemAbilityFinish_ = false;
@@ -142,7 +154,7 @@ int32_t DistributedDeviceProfileClient::PutAccessControlProfile(const AccessCont
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->PutAccessControlProfile(accessControlProfile);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::PutAccessControlProfile, accessControlProfile);
     }
     return ret;
@@ -156,7 +168,7 @@ int32_t DistributedDeviceProfileClient::UpdateAccessControlProfile(const AccessC
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->UpdateAccessControlProfile(accessControlProfile);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::UpdateAccessControlProfile, accessControlProfile);
     }
     return ret;
@@ -171,7 +183,7 @@ int32_t DistributedDeviceProfileClient::GetTrustDeviceProfile(const std::string&
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->GetTrustDeviceProfile(deviceId, trustDeviceProfile);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetTrustDeviceProfile, deviceId, trustDeviceProfile);
     }
     return ret;
@@ -185,7 +197,7 @@ int32_t DistributedDeviceProfileClient::GetAllTrustDeviceProfile(std::vector<Tru
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->GetAllTrustDeviceProfile(trustDeviceProfiles);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetAllTrustDeviceProfile, trustDeviceProfiles);
     }
     return ret;
@@ -204,7 +216,7 @@ int32_t DistributedDeviceProfileClient::GetAccessControlProfile(std::map<std::st
         return DP_INVALID_PARAMS;
     }
     int32_t ret = dpService->GetAccessControlProfile(params, accessControlProfiles);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetAccessControlProfile, params,
             accessControlProfiles);
     }
@@ -220,7 +232,7 @@ int32_t DistributedDeviceProfileClient::GetAllAccessControlProfile(
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->GetAllAccessControlProfile(accessControlProfiles);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetAllAccessControlProfile, accessControlProfiles);
     }
     return ret;
@@ -234,7 +246,7 @@ int32_t DistributedDeviceProfileClient::GetAllAclIncludeLnnAcl(std::vector<Acces
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->GetAllAclIncludeLnnAcl(accessControlProfiles);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetAllAclIncludeLnnAcl, accessControlProfiles);
     }
     return ret;
@@ -248,7 +260,7 @@ int32_t DistributedDeviceProfileClient::DeleteAccessControlProfile(int32_t acces
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->DeleteAccessControlProfile(accessControlId);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::DeleteAccessControlProfile, accessControlId);
     }
     return ret;
@@ -434,12 +446,17 @@ int32_t DistributedDeviceProfileClient::SubscribeDeviceProfile(const SubscribeIn
             HILOGE("ProfileChangeListeners size is invalid!size: %{public}zu!", subscribeInfos_.size());
             return DP_EXCEED_MAX_SIZE_FAIL;
         }
+        int32_t ret = dpService->SubscribeDeviceProfile(subscribeInfo);
+        if (ret != DP_SUCCESS) {
+            HILOGE("SubscribeDeviceProfile failed, ret: %{public}d", ret);
+            return ret;
+        }
         std::string subscribeTag =
             subscribeInfo.GetSubscribeKey() + SEPARATOR + std::to_string(subscribeInfo.GetSaId());
         subscribeInfos_[subscribeTag] = subscribeInfo;
         HILOGI("subscribeInfos_.size is %{public}zu", subscribeInfos_.size());
+        return ret;
     }
-    return dpService->SubscribeDeviceProfile(subscribeInfo);
 }
 
 int32_t DistributedDeviceProfileClient::UnSubscribeDeviceProfile(const SubscribeInfo& subscribeInfo)
@@ -454,8 +471,8 @@ int32_t DistributedDeviceProfileClient::UnSubscribeDeviceProfile(const Subscribe
         std::lock_guard<std::mutex> lock(subscribeLock_);
         subscribeInfos_.erase(subscribeInfo.GetSubscribeKey() + SEPARATOR + std::to_string(subscribeInfo.GetSaId()));
         HILOGI("subscribeInfos_.size is %{public}zu", subscribeInfos_.size());
+        return dpService->UnSubscribeDeviceProfile(subscribeInfo);
     }
-    return dpService->UnSubscribeDeviceProfile(subscribeInfo);
 }
 
 int32_t DistributedDeviceProfileClient::SyncDeviceProfile(const DpSyncOptions& syncOptions,
@@ -502,9 +519,11 @@ sptr<IDistributedDeviceProfile> DistributedDeviceProfileClient::GetDeviceProfile
 {
     {
         std::lock_guard<std::mutex> lock(serviceLock_);
-        if (dpProxy_ != nullptr) {
+        if (dpProxy_ != nullptr && dpProxy_->AsObject() != nullptr && !dpProxy_->AsObject()->IsObjectDead()) {
             return dpProxy_;
         }
+        HILOGI("dpProxy_ is invaild");
+        dpProxy_ = nullptr;
         auto samgrProxy = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
         if (samgrProxy == nullptr) {
             HILOGE("get samgr failed");
@@ -682,25 +701,22 @@ int32_t DistributedDeviceProfileClient::SubscribeDeviceProfileInited(int32_t saI
 int32_t DistributedDeviceProfileClient::UnSubscribeDeviceProfileInited(int32_t saId)
 {
     HILOGI("enter");
+    if (saId <= 0 || saId > MAX_SAID) {
+        HILOGE("saId is invalid, saId:%{public}d", saId);
+        return DP_INVALID_PARAM;
+    }
+    SubscribeDeviceProfileSA();
+    auto dpService = GetDeviceProfileService();
     {
         std::lock_guard<std::mutex> lock(dpInitedLock_);
         if (dpInitedCallback_ == nullptr) {
             HILOGE("not subscribe dp inited, no need unsubscribe dp inited");
             return DP_SUCCESS;
         }
-    }
-    SubscribeDeviceProfileSA();
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
-    if (saId <= 0 || saId > MAX_SAID) {
-        HILOGE("saId is invalid, saId:%{public}d", saId);
-        return DP_INVALID_PARAM;
-    }
-    {
-        std::lock_guard<std::mutex> lock(dpInitedLock_);
+        if (dpService == nullptr) {
+            HILOGE("Get dp service failed");
+            return DP_GET_SERVICE_FAILED;
+        }
         int32_t ret = dpService->UnSubscribeDeviceProfileInited(saId);
         if (ret != DP_SUCCESS) {
             HILOGE("Unsubscribe DP Inited failed!");
@@ -758,19 +774,6 @@ int32_t DistributedDeviceProfileClient::UnSubscribePinCodeInvalid(const std::str
     int32_t pinExchangeType)
 {
     HILOGI("enter");
-    {
-        std::lock_guard<std::mutex> lock(pinCodeLock_);
-        if (pinCodeCallback_ == nullptr) {
-            HILOGE("not subscribe pincode invalid, no need unsubscribe pincode invalid");
-            return DP_SUCCESS;
-        }
-    }
-    SubscribeDeviceProfileSA();
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
     if (bundleName.empty()) {
         HILOGE("tokenId is invalid");
         return DP_INVALID_PARAM;
@@ -779,8 +782,18 @@ int32_t DistributedDeviceProfileClient::UnSubscribePinCodeInvalid(const std::str
         HILOGE("pinExchangeType is invalid");
         return DP_INVALID_PARAM;
     }
+    SubscribeDeviceProfileSA();
+    auto dpService = GetDeviceProfileService();
     {
         std::lock_guard<std::mutex> lock(pinCodeLock_);
+        if (pinCodeCallback_ == nullptr) {
+            HILOGE("not subscribe pincode invalid, no need unsubscribe pincode invalid");
+            return DP_SUCCESS;
+        }
+        if (dpService == nullptr) {
+            HILOGE("Get dp service failed");
+            return DP_GET_SERVICE_FAILED;
+        }
         int32_t ret = dpService->UnSubscribePinCodeInvalid(bundleName, pinExchangeType);
         if (ret != DP_SUCCESS) {
             HILOGE("Unsubscribe DP Inited failed!");
@@ -804,7 +817,7 @@ int32_t DistributedDeviceProfileClient::PutAllTrustedDevices(const std::vector<T
         return DP_INVALID_PARAMS;
     }
     int32_t ret = dpService->PutAllTrustedDevices(deviceInfos);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::PutAllTrustedDevices, deviceInfos);
     }
     return ret;
@@ -819,7 +832,7 @@ int32_t DistributedDeviceProfileClient::PutSessionKey(
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->PutSessionKey(userId, sessionKey, sessionKeyId);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::PutSessionKey, userId, sessionKey, sessionKeyId);
     }
     return ret;
@@ -834,6 +847,16 @@ int32_t DistributedDeviceProfileClient::GetSessionKey(
         return DP_GET_SERVICE_FAILED;
     }
     return dpService->GetSessionKey(userId, sessionKeyId, sessionKey);
+}
+
+int32_t DistributedDeviceProfileClient::GetSessionKey(int32_t sessionKeyId, std::vector<uint8_t>& sessionKey)
+{
+    auto dpService = GetDeviceProfileService();
+    if (dpService == nullptr) {
+        HILOGE("get dp service failed");
+        return DP_GET_SERVICE_FAILED;
+    }
+    return dpService->GetSessionKey(sessionKeyId, sessionKey);
 }
 
 int32_t DistributedDeviceProfileClient::UpdateSessionKey(
@@ -855,7 +878,7 @@ int32_t DistributedDeviceProfileClient::DeleteSessionKey(uint32_t userId, int32_
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->DeleteSessionKey(userId, sessionKeyId);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::DeleteSessionKey, userId, sessionKeyId);
     }
     return ret;
@@ -869,7 +892,7 @@ int32_t DistributedDeviceProfileClient::PutLocalServiceInfo(const LocalServiceIn
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->PutLocalServiceInfo(localServiceInfo);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::PutLocalServiceInfo, localServiceInfo);
     }
     return ret;
@@ -883,7 +906,7 @@ int32_t DistributedDeviceProfileClient::UpdateLocalServiceInfo(const LocalServic
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->UpdateLocalServiceInfo(localServiceInfo);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::UpdateLocalServiceInfo, localServiceInfo);
     }
     return ret;
@@ -898,7 +921,7 @@ int32_t DistributedDeviceProfileClient::GetLocalServiceInfoByBundleAndPinType(co
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->GetLocalServiceInfoByBundleAndPinType(bundleName, pinExchangeType, localServiceInfo);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::GetLocalServiceInfoByBundleAndPinType, bundleName,
             pinExchangeType, localServiceInfo);
     }
@@ -914,7 +937,7 @@ int32_t DistributedDeviceProfileClient::DeleteLocalServiceInfo(const std::string
         return DP_GET_SERVICE_FAILED;
     }
     int32_t ret = dpService->DeleteLocalServiceInfo(bundleName, pinExchangeType);
-    if (retryErrCodes_.count(ret) != 0) {
+    if (IsRetryableError(ret)) {
         ret = RetryClientRequest(ret, &IDistributedDeviceProfile::DeleteLocalServiceInfo, bundleName, pinExchangeType);
     }
     return ret;
@@ -1015,6 +1038,10 @@ template <typename Method, typename... Args>
 int32_t DistributedDeviceProfileClient::RetryClientRequest(int32_t firesRet, Method method, Args&& ... args)
 {
     int32_t ret = firesRet;
+    if (ret == DP_BR_DEAD_REPLY) {
+        std::lock_guard<std::mutex> lock(serviceLock_);
+        dpProxy_ = nullptr;
+    }
     int32_t delays[MAX_RETRY_TIMES] = {US_100000, US_200000, US_300000, US_400000, US_500000, US_500000, US_500000};
     for (int32_t i = 0; i < MAX_RETRY_TIMES; ++i) {
         HILOGI("retry times:%{public}d, retry reason:%{public}d", i + 1, ret);
@@ -1025,7 +1052,7 @@ int32_t DistributedDeviceProfileClient::RetryClientRequest(int32_t firesRet, Met
             return DP_GET_SERVICE_FAILED;
         }
         ret = (dpService->*method)(std::forward<Args>(args)...);
-        if (retryErrCodes_.count(ret) == 0) {
+        if (!IsRetryableError(ret)) {
             break;
         }
     }
@@ -1128,28 +1155,24 @@ int32_t DistributedDeviceProfileClient::RegisterBusinessCallback(const std::stri
 int32_t DistributedDeviceProfileClient::UnRegisterBusinessCallback(const std::string& saId,
     const std::string& businessKey)
 {
-    {
-        std::lock_guard<std::mutex> lock(businessLock_);
-        if (businessCallback_ == nullptr) {
-            HILOGE("not subscribe pincode invalid, no need unsubscribe pincode invalid");
-            return DP_SUCCESS;
-        }
-    }
-    auto dpService = GetDeviceProfileService();
-    if (dpService == nullptr) {
-        HILOGE("Get dp service failed");
-        return DP_GET_SERVICE_FAILED;
-    }
     if (saId.empty() || businessKey.empty()) {
         HILOGE("Invalid parameters: saId or businessKey is empty");
         return DP_INVALID_PARAM;
     }
+    auto dpService = GetDeviceProfileService();
     {
         std::lock_guard<std::mutex> lock(businessLock_);
+        if (businessCallback_ == nullptr) {
+            HILOGE("not register business callback, no need unregister");
+            return DP_SUCCESS;
+        }
+        if (dpService == nullptr) {
+            HILOGE("Get dp service failed");
+            return DP_GET_SERVICE_FAILED;
+        }
         int32_t ret = dpService->UnRegisterBusinessCallback(saId, businessKey);
         if (ret != DP_SUCCESS) {
-            HILOGE("Unsubscribe DP Inited failed!");
-            businessCallback_ = nullptr;
+            HILOGE("UnRegisterBusinessCallback failed!");
             return ret;
         }
         businessCallback_ = nullptr;

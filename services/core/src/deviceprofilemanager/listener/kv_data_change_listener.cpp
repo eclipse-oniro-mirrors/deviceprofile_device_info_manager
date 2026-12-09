@@ -27,6 +27,7 @@
 #include "device_profile_manager.h"
 #include "profile_utils.h"
 #include "profile_cache.h"
+#include "switch_profile_manager.h"
 #include "subscribe_profile_manager.h"
 #include "distributed_device_profile_log.h"
 #include "service_info.h"
@@ -42,7 +43,7 @@
 namespace OHOS {
 namespace DistributedDeviceProfile {
 namespace {
-    const std::string TAG = "KvDataChangeListener";
+    constexpr char TAG[] = "KvDataChangeListener";
     const std::string STATIC_STORE_ID = "dp_kv_static_store";
     constexpr uint32_t MAX_SWITCH_CACHE_SIZE = 1000;
     constexpr int32_t DEVICE_UUID_LENGTH = 65;
@@ -63,6 +64,26 @@ void KvDataChangeListener::OnChange(const DistributedKv::ChangeNotification& cha
 {
     HILOGI("storeId=%{public}s", storeId_.c_str());
     if (storeId_ == STATIC_STORE_ID) {
+        std::vector<std::string> insertKeys;
+        for (const auto& entry : changeNotification.GetInsertEntries()) {
+            insertKeys.push_back(entry.key.ToString());
+        }
+        std::vector<std::string> updateKeys;
+        for (const auto& entry : changeNotification.GetUpdateEntries()) {
+            updateKeys.push_back(entry.key.ToString());
+        }
+        std::vector<std::string> deleteKeys;
+        for (const auto& entry : changeNotification.GetDeleteEntries()) {
+            deleteKeys.push_back(entry.key.ToString());
+        }
+
+        auto task = [this, insertKeys, updateKeys, deleteKeys]() {
+            ProcessChangeOp(insertKeys, ChangeOp::OP_INSERT);
+            ProcessChangeOp(updateKeys, ChangeOp::OP_UPDATE);
+            ProcessChangeOp(deleteKeys, ChangeOp::OP_DELETE);
+        };
+
+        std::thread(task).detach();
         return;
     }
     if (!changeNotification.GetInsertEntries().empty() &&
@@ -130,12 +151,18 @@ void KvDataChangeListener::ProcessChangeOp(const std::vector<std::string>& keyLi
             ProcessInsertOrUpdate(keyList, localUdid, serviceInfos);
             if (!serviceInfos.empty()) {
                 SubscribeServiceInfoManager::GetInstance().NotifyServiceInfoAdd(serviceInfos);
+                for (const auto& info : serviceInfos) {
+                    HILOGI("OP_INSERT: %{public}s", info.dump().c_str());
+                }
             }
             break;
         case OP_UPDATE:
             ProcessInsertOrUpdate(keyList, localUdid, serviceInfos);
             if (!serviceInfos.empty()) {
                 SubscribeServiceInfoManager::GetInstance().NotifyServiceInfoUpdate(serviceInfos);
+                for (const auto& info : serviceInfos) {
+                    HILOGI("OP_UPDATE: %{public}s", info.dump().c_str());
+                }
             }
             break;
             
@@ -143,6 +170,9 @@ void KvDataChangeListener::ProcessChangeOp(const std::vector<std::string>& keyLi
             ProcessDelete(keyList, localUdid, serviceInfos);
             if (!serviceInfos.empty()) {
                 SubscribeServiceInfoManager::GetInstance().NotifyServiceInfoDelete(serviceInfos);
+                for (const auto& info : serviceInfos) {
+                    HILOGI("OP_DELETE: %{public}s", info.dump().c_str());
+                }
             }
             break;
             
@@ -166,7 +196,7 @@ void KvDataChangeListener::ConvertRecordsToMap(const std::vector<DistributedKv::
         if (ProfileUtils::SplitString(dbKey, SEPARATOR, res) == DP_SUCCESS &&
             res.size() == MIN_KEY_PARTS_REQUIRED) {
             if (res[SERINFO_INDEX] != SERINFO_PREFIX) {
-                HILOGE("%{public}s is invalid", dbKey.c_str());
+                HILOGE("%{public}s is invalid", ProfileUtils::GetAnonyString(dbKey).c_str());
                 continue;
             }
         }
@@ -253,7 +283,7 @@ int32_t KvDataChangeListener::EntriesToUserInfo(const std::string& key, UserInfo
     std::vector<ServiceInfo> serviceInfos;
     if (ProfileUtils::SplitString(key, SEPARATOR, res) != DP_SUCCESS ||
         res.size() != MIN_KEY_PARTS_REQUIRED) {
-        HILOGE("key is invalid: %{public}s", key.c_str());
+        HILOGE("key is invalid: %{public}s", ProfileUtils::GetAnonyString(key).c_str());
         return DP_INVALID_PARAMS;
     }
 
@@ -417,6 +447,9 @@ void SwitchUpdater::OnDeviceOnline(const TrustedDeviceInfo& deviceInfo)
 void SwitchUpdater::HandleSwitchUpdateChange(const std::string& udid, uint32_t switchValue)
 {
     HILOGI("udid: %{public}s, switch: %{public}u", ProfileUtils::GetAnonyString(udid).c_str(), switchValue);
+    if (udid == ProfileCache::GetInstance().GetLocalUdid()) {
+        SwitchProfileManager::GetInstance().SetLocalSwitchFromUpdate(switchValue);
+    }
     std::string serviceName;
 
     for (int32_t i = (int32_t)SwitchFlag::SWITCH_FLAG_MIN + NUM_1;
@@ -432,10 +465,6 @@ void SwitchUpdater::HandleSwitchUpdateChange(const std::string& udid, uint32_t s
         if (res != DP_SUCCESS) {
             HILOGE("GenerateSwitchNotify failed, res: %{public}d", res);
             return;
-        }
-        if (udid == ProfileCache::GetInstance().GetLocalUdid()) {
-            ProfileCache::GetInstance().SetCurSwitch(switchValue);
-            HILOGD("update curLocalSwitch: %{public}d", ProfileCache::GetInstance().GetSwitch());
         }
     }
 }

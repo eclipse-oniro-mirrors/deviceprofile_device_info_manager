@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -22,8 +22,8 @@
 #include <map>
 #include <memory>
 #include <mutex>
-#include <stdint.h>
 #include <set>
+#include <stdint.h>
 #include <condition_variable>
 #include "i_pincode_invalid_callback.h"
 #include "i_profile_change_listener.h"
@@ -61,6 +61,7 @@ public:
     int32_t DeleteAccessControlProfile(int32_t accessControlId);
     int32_t PutSessionKey(uint32_t userId, const std::vector<uint8_t>& sessionKey, int32_t& sessionKeyId);
     int32_t GetSessionKey(uint32_t userId, int32_t sessionKeyId, std::vector<uint8_t>& sessionKey);
+    int32_t GetSessionKey(int32_t sessionKeyId, std::vector<uint8_t>& sessionKey);
     int32_t UpdateSessionKey(uint32_t userId, int32_t sessionKeyId, const std::vector<uint8_t>& sessionKey);
     int32_t DeleteSessionKey(uint32_t userId, int32_t sessionKeyId);
     int32_t PutDeviceProfileBatch(std::vector<DeviceProfile>& deviceProfiles);
@@ -165,12 +166,6 @@ private:
     std::mutex saListenerLock_;
     sptr<SystemAbilityListener> saListenerCallback_ = nullptr;
 
-    const std::set<int32_t> retryErrCodes_ = {
-        DP_SERVICE_STOPPED,
-        DP_LOAD_SERVICE_ERR,
-        DP_ERR_DEAD_OBJECT,
-        DP_BR_DEAD_REPLY
-    };
     std::mutex businessLock_;
     sptr<IBusinessCallback> businessCallback_ = nullptr;
     std::string strSaId_ = "";

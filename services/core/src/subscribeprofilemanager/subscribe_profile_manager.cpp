@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2024 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License")
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -24,33 +24,13 @@ namespace OHOS {
 namespace DistributedDeviceProfile {
 IMPLEMENT_SINGLE_INSTANCE(SubscribeProfileManager);
 namespace {
-    const std::string TAG = "SubscribeProfileManager";
+    constexpr char TAG[] = "SubscribeProfileManager";
 }
 
 int32_t SubscribeProfileManager::Init()
 {
     HILOGI("call!");
-    {
-        std::lock_guard<std::mutex> lockGuard(funcsMutex_);
-        funcsMap_[ProfileType::DEVICE_PROFILE * ChangeType::ADD] =
-            &SubscribeProfileManager::NotifyDeviceProfileAdd;
-        funcsMap_[ProfileType::DEVICE_PROFILE * ChangeType::UPDATE] =
-            &SubscribeProfileManager::NotifyDeviceProfileUpdate;
-        funcsMap_[ProfileType::DEVICE_PROFILE * ChangeType::DELETE] =
-            &SubscribeProfileManager::NotifyDeviceProfileDelete;
-        funcsMap_[ProfileType::SERVICE_PROFILE * ChangeType::ADD] =
-            &SubscribeProfileManager::NotifyServiceProfileAdd;
-        funcsMap_[ProfileType::SERVICE_PROFILE * ChangeType::UPDATE] =
-            &SubscribeProfileManager::NotifyServiceProfileUpdate;
-        funcsMap_[ProfileType::SERVICE_PROFILE * ChangeType::DELETE] =
-            &SubscribeProfileManager::NotifyServiceProfileDelete;
-        funcsMap_[ProfileType::CHAR_PROFILE * ChangeType::ADD] =
-            &SubscribeProfileManager::NotifyCharProfileAdd;
-        funcsMap_[ProfileType::CHAR_PROFILE * ChangeType::UPDATE] =
-            &SubscribeProfileManager::NotifyCharProfileUpdate;
-        funcsMap_[ProfileType::CHAR_PROFILE * ChangeType::DELETE] =
-            &SubscribeProfileManager::NotifyCharProfileDelete;
-    }
+
     return DP_SUCCESS;
 }
 
@@ -61,10 +41,7 @@ int32_t SubscribeProfileManager::UnInit()
         std::lock_guard<std::mutex> lockGuard(subscribeMutex_);
         subscribeInfoMap_.clear();
     }
-    {
-        std::lock_guard<std::mutex> lockGuard(funcsMutex_);
-        funcsMap_.clear();
-    }
+
     return DP_SUCCESS;
 }
 
@@ -194,6 +171,126 @@ int32_t SubscribeProfileManager::NotifyTrustDeviceProfileInactive(const TrustDev
         }
         if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::TRUST_DEVICE_PROFILE_INACTIVE) != 0) {
             listenerProxy->OnTrustDeviceProfileInactive(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyDeviceAclInactiveByDelete(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::DEVICE_ACL_INACTIVE_BY_DELETE) != 0) {
+            listenerProxy->OnDeviceAclInactiveByDelete(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyDeviceAclInactiveByUpdate(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::DEVICE_ACL_INACTIVE_BY_UPDATE) != 0) {
+            listenerProxy->OnDeviceAclInactiveByUpdate(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyAccountAclDelete(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::ACCOUNT_ACL_DELETE) != 0) {
+            listenerProxy->OnAccountAclDelete(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyAccountAclInactive(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::ACCOUNT_ACL_INACTIVE) != 0) {
+            listenerProxy->OnAccountAclInactive(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyAccountAclAdd(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::ACCOUNT_ACL_ADD) != 0) {
+            listenerProxy->OnAccountAclAdd(trustDeviceProfile);
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t SubscribeProfileManager::NotifyAccountAclActive(const TrustDeviceProfile& trustDeviceProfile)
+{
+    auto subscriberInfos = GetSubscribeInfos(SUBSCRIBE_TRUST_DEVICE_PROFILE);
+    if (subscriberInfos.empty()) {
+        return DP_SUCCESS;
+    }
+    HILOGI("%{public}s!", trustDeviceProfile.dump().c_str());
+    for (const auto& subscriberInfo : subscriberInfos) {
+        sptr<IProfileChangeListener> listenerProxy = iface_cast<IProfileChangeListener>(subscriberInfo.GetListener());
+        if (listenerProxy == nullptr) {
+            HILOGE("Cast to IProfileChangeListener failed!");
+            continue;
+        }
+        if (subscriberInfo.GetProfileChangeTypes().count(ProfileChangeType::ACCOUNT_ACL_ACTIVE) != 0) {
+            listenerProxy->OnAccountAclActive(trustDeviceProfile);
         }
     }
     return DP_SUCCESS;

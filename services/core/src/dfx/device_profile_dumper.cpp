@@ -24,7 +24,7 @@ namespace {
 constexpr size_t MIN_ARGS_SIZE = 1;
 const std::string ARGS_H = "-h";
 const std::string ARGS_HELP = "-help";
-const std::string TAG = "DeviceProfileDumper";
+constexpr char TAG[] = "DeviceProfileDumper";
 constexpr int32_t UID_HIDUMPER = 1212;
 }
 
@@ -76,7 +76,7 @@ void DeviceProfileDumper::IllegalInput(std::string& result)
 
 bool DeviceProfileDumper::CanDump()
 {
-    auto callingUid = IPCSkeleton::GetCallingUid();
+    auto callingUid = IPCSkeleton::GetCallingAppUid();
     HILOGI("calling uid = %{public}u", callingUid);
     if (callingUid != UID_HIDUMPER) {
         return false;

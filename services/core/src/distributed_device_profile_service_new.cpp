@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2021-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2021-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,6 +17,11 @@
 
 #include "file_ex.h"
 #include "string_ex.h"
+#ifdef WATCH_SUPPORT
+#include <sys/syscall.h>
+#include <sys/resource.h>
+#include "unistd.h"
+#endif
 
 #include "if_system_ability_manager.h"
 #include "ipc_object_proxy.h"
@@ -58,7 +63,7 @@
 namespace OHOS {
 namespace DistributedDeviceProfile {
 namespace {
-const std::string TAG = "ServiceNew";
+constexpr char TAG[] = "ServiceNew";
 const std::string UNLOAD_TASK_ID = "unload_dp_svr";
 const std::string IDLE_REASON_LOW_MEMORY = "resourceschedule.memmgr.low.memory.prepare";
 const std::string DP_ONSTART_TIMER = "dp_onstart_timer";
@@ -71,6 +76,9 @@ constexpr int32_t WRTE_CACHE_PROFILE_RETRY_TIMES = 20;
 constexpr int32_t DP_IPC_THREAD_NUM = 32;
 constexpr uint32_t MAX_CALLBACK_LEN = 1000;
 constexpr int32_t ONSTART_TIMEOUT_TIME = 12; // 12s
+#ifdef WATCH_SUPPORT
+constexpr int32_t DP_SERVICE_PRIORITY = -20; // DP thread priority
+#endif
 }
 
 IMPLEMENT_SINGLE_INSTANCE(DistributedDeviceProfileServiceNew);
@@ -83,13 +91,35 @@ DistributedDeviceProfileServiceNew::DistributedDeviceProfileServiceNew()
     HILOGI("DPService construct!");
 }
 
+#ifdef WATCH_SUPPORT
+void DistributedDeviceProfileServiceNew::ResetDpThreadPriority(int32_t tid, bool isRestorePriority)
+{
+    HILOGI("ResetDpThreadPriority start reset dp thread priority. tid: %{public}d.", tid);
+    if (isRestorePriority && setpriority(PRIO_PROCESS, tid, 0) != 0) {
+        HILOGE("DoProcessOutputBuffer failed to set priority 0.");
+    }
+}
+#endif
+
 int32_t DistributedDeviceProfileServiceNew::Init()
 {
     HILOGI("init begin");
+#ifdef WATCH_SUPPORT
+    int32_t tid = syscall(SYS_gettid);
+    bool isRestorePriority = true;
+    HILOGI("DistributedDeviceProfileServiceNew start set dp thread priority. tid: %{public}d.", tid);
+    if (setpriority(PRIO_PROCESS, tid, DP_SERVICE_PRIORITY) != 0) {
+        HILOGE("DoProcessOutputBuffer failed to set priority -20.");
+        isRestorePriority = false;
+    }
+#endif
     EventHandlerFactory::GetInstance().Init();
     int32_t ret = PermissionManager::GetInstance().Init();
     if (ret != DP_SUCCESS) {
         HILOGE("PermissionManager init failed,ret:%{public}d", ret);
+#ifdef WATCH_SUPPORT
+    ResetDpThreadPriority(tid, isRestorePriority);
+#endif
         return ret;
     }
     if (TrustProfileManager::GetInstance().Init() != DP_SUCCESS) {
@@ -100,6 +130,9 @@ int32_t DistributedDeviceProfileServiceNew::Init()
     }
     SubscribeProfileManager::GetInstance().Init();
     HILOGI("init finish");
+#ifdef WATCH_SUPPORT
+    ResetDpThreadPriority(tid, isRestorePriority);
+#endif
     return DP_SUCCESS;
 }
 
@@ -168,10 +201,9 @@ int32_t DistributedDeviceProfileServiceNew::PostInitNext()
         SaveSwitchProfilesFromTempCache();
 #endif // DEVICE_PROFILE_SWITCH_DISABLE
         SaveDynamicProfilesFromTempCache();
-        isInited_ = true;
     }
-    HILOGI("PostInit finish");
     NotifyDeviceProfileInited();
+    HILOGI("PostInit finish");
     return DP_SUCCESS;
 }
 
@@ -207,7 +239,10 @@ void DistributedDeviceProfileServiceNew::SubtractRunningIpcCount()
 
 int32_t DistributedDeviceProfileServiceNew::UnInit()
 {
-    isInited_ = false;
+    {
+        std::lock_guard<std::mutex> lock(dpInitedCallbackMapMtx_);
+        isInited_ = false;
+    }
     if (TrustProfileManager::GetInstance().UnInit() != DP_SUCCESS) {
         HILOGE("TrustProfileManager UnInit failed");
         return DP_TRUST_PROFILE_MANAGER_UNINIT_FAIL;
@@ -483,6 +518,16 @@ int32_t DistributedDeviceProfileServiceNew::GetSessionKey(uint32_t userId,
         return DP_PERMISSION_DENIED;
     }
     int32_t ret = SessionKeyManager::GetInstance().GetSessionKey(userId, sessionKeyId, sessionKey);
+    return ret;
+}
+
+int32_t DistributedDeviceProfileServiceNew::GetSessionKey(int32_t sessionKeyId, std::vector<uint8_t>& sessionKey)
+{
+    if (!PermissionManager::GetInstance().IsCallerTrust(GET_SESSION_KEY)) {
+        HILOGE("the caller is permission denied!");
+        return DP_PERMISSION_DENIED;
+    }
+    int32_t ret = SessionKeyManager::GetInstance().GetSessionKey(sessionKeyId, sessionKey);
     return ret;
 }
 
@@ -1206,21 +1251,25 @@ int32_t DistributedDeviceProfileServiceNew::SubscribeDeviceProfileInited(int32_t
         HILOGE("saId is invalid, saId:%{public}d", saId);
         return DP_INVALID_PARAM;
     }
-    if (isInited_.load()) {
-        HILOGI("deviceProfile service is already inited.");
-        sptr<IDpInitedCallback> callbackProxy = iface_cast<IDpInitedCallback>(dpInitedCallback);
-        if (callbackProxy == nullptr) {
-            HILOGE("Cast to IDpInitedCallback failed!");
-            return DP_NULLPTR;
+    sptr<IDpInitedCallback> callbackProxy = iface_cast<IDpInitedCallback>(dpInitedCallback);
+    if (callbackProxy == nullptr) {
+        HILOGE("Cast to IDpInitedCallback failed!");
+        return DP_NULLPTR;
+    }
+    bool alreadyInited = false;
+    {
+        std::lock_guard<std::mutex> lock(dpInitedCallbackMapMtx_);
+        if (dpInitedCallbackMap_.size() > MAX_CALLBACK_LEN) {
+            HILOGE("too many callback");
+            return DP_INVALID_PARAM;
         }
+        dpInitedCallbackMap_[saId] = dpInitedCallback;
+        alreadyInited = isInited_.load();
+    }
+    if (alreadyInited) {
+        HILOGI("deviceProfile service is already inited.");
         callbackProxy->OnDpInited();
     }
-    std::lock_guard<std::mutex> lock(dpInitedCallbackMapMtx_);
-    if (dpInitedCallbackMap_.size() > MAX_CALLBACK_LEN) {
-        HILOGE("too many callback");
-        return DP_INVALID_PARAM;
-    }
-    dpInitedCallbackMap_[saId] = dpInitedCallback;
     return DP_SUCCESS;
 }
 
@@ -1285,13 +1334,20 @@ int32_t DistributedDeviceProfileServiceNew::UnSubscribePinCodeInvalid(const std:
 
 int32_t DistributedDeviceProfileServiceNew::NotifyDeviceProfileInited()
 {
-    std::lock_guard<std::mutex> lock(dpInitedCallbackMapMtx_);
-    for (const auto& [saId, callback] : dpInitedCallbackMap_) {
-        sptr<IDpInitedCallback> callbackProxy = iface_cast<IDpInitedCallback>(callback);
-        if (callbackProxy == nullptr) {
-            HILOGE("Cast to IDpInitedCallback failed!");
-            continue;
+    std::vector<sptr<IDpInitedCallback>> callbacks;
+    {
+        std::lock_guard<std::mutex> lock(dpInitedCallbackMapMtx_);
+        isInited_ = true;
+        for (const auto& [saId, callback] : dpInitedCallbackMap_) {
+            sptr<IDpInitedCallback> callbackProxy = iface_cast<IDpInitedCallback>(callback);
+            if (callbackProxy == nullptr) {
+                HILOGE("Cast to IDpInitedCallback failed!");
+                continue;
+            }
+            callbacks.push_back(callbackProxy);
         }
+    }
+    for (const auto& callbackProxy : callbacks) {
         callbackProxy->OnDpInited();
     }
     return DP_SUCCESS;

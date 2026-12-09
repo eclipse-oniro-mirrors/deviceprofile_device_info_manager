@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2024-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -69,6 +69,42 @@ int32_t MockProfileChangeListenerStub::OnTrustDeviceProfileInactive(const TrustD
 }
 
 int32_t MockProfileChangeListenerStub::OnTrustDeviceProfileActive(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnDeviceAclInactiveByDelete(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnDeviceAclInactiveByUpdate(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnAccountAclDelete(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnAccountAclInactive(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnAccountAclAdd(const TrustDeviceProfile& profile)
+{
+    (void)profile;
+    return 0;
+}
+
+int32_t MockProfileChangeListenerStub::OnAccountAclActive(const TrustDeviceProfile& profile)
 {
     (void)profile;
     return 0;
@@ -165,6 +201,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactiveInner_002, T
 {
     MessageParcel data;
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileInactiveInner(data, reply);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -173,6 +210,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActive_002, TestSize
 {
     MessageParcel data;
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileActiveInner(data, reply);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -183,6 +221,42 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileUpdateInner_001, Tes
     MessageParcel reply;
     ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileUpdateInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByDeleteInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByDeleteInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByUpdateInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByUpdateInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclDeleteInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclDeleteInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclInactiveInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclInactiveInner(data, reply);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
 
@@ -275,6 +349,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_002, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -286,6 +361,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_003, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -297,6 +373,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_004, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -308,6 +385,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_005, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -319,6 +397,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_006, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -330,6 +409,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_007, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -341,6 +421,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_008, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -352,6 +433,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_009, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -363,6 +445,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_010, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -374,6 +457,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_011, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -385,6 +469,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_012, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
@@ -396,19 +481,93 @@ HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_013, TestSize.Level0)
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
 
 HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_014, TestSize.Level0)
 {
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_ACCOUNT_ACL_DELETE);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_015, TestSize.Level0)
+{
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_ACCOUNT_ACL_INACTIVE);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_016, TestSize.Level0)
+{
     uint32_t code = 1000;
     MessageParcel data;
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
     MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
     EXPECT_EQ(305, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_017, TestSize.Level0)
+{
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_ACCOUNT_ACL_ADD);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_018, TestSize.Level0)
+{
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_ACCOUNT_ACL_ACTIVE);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_019, TestSize.Level0)
+{
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_DEVICE_ACL_INACTIVE_BY_DELETE);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnRemoteRequest_020, TestSize.Level0)
+{
+    uint32_t code = static_cast<uint32_t>(DpIpcInterfaceCode::ON_DEVICE_ACL_INACTIVE_BY_UPDATE);
+    MessageParcel data;
+    data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
+    MessageParcel reply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnRemoteRequest(code, data, reply, option);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
 }
 
 HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActiveInner_001, TestSize.Level0)
@@ -416,6 +575,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActiveInner_001, Tes
     MessageParcel data;
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileActiveInner(data, reply);
     EXPECT_NE(DP_SUCCESS, ret);
 }
@@ -426,6 +586,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactiveInner_001, T
     MessageParcel data;
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileInactiveInner(data, reply);
     EXPECT_NE(DP_SUCCESS, ret);
 }
@@ -433,6 +594,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactiveInner_001, T
 HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActive_001, TestSize.Level0)
 {
     TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->ProfileChangeListenerStub::OnTrustDeviceProfileActive(profile);
     EXPECT_EQ(DP_SUCCESS, ret);
 }
@@ -440,6 +602,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActive_001, TestSize
 HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactive_001, TestSize.Level0)
 {
     TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->ProfileChangeListenerStub::OnTrustDeviceProfileInactive(profile);
     EXPECT_EQ(DP_SUCCESS, ret);
 }
@@ -449,6 +612,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActiveInner_003, Tes
     MessageParcel data;
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileActiveInner(data, reply);
     EXPECT_NE(DP_SUCCESS, ret);
 }
@@ -458,6 +622,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactiveInner_003, T
     MessageParcel data;
     data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor());
     MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileInactiveInner(data, reply);
     EXPECT_NE(DP_SUCCESS, ret);
 }
@@ -465,6 +630,7 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactiveInner_003, T
 HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActive_003, TestSize.Level0)
 {
     TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileActive(profile);
     EXPECT_EQ(DP_SUCCESS, ret);
 }
@@ -472,8 +638,300 @@ HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileActive_003, TestSize
 HWTEST_F(ProfileChangeListenerStubTest, OnTrustDeviceProfileInactive_003, TestSize.Level0)
 {
     TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
     int32_t ret = listenerStub_->OnTrustDeviceProfileInactive(profile);
     EXPECT_EQ(DP_SUCCESS, ret);
 }
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclDelete_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclDelete(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclInactive_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclInactive(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclAdd_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclAdd(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclActive_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclActive(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByDelete_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByDelete(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByUpdate_001, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByUpdate(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByDelete_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnDeviceAclInactiveByDelete(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByUpdate_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnDeviceAclInactiveByUpdate(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclDelete_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnAccountAclDelete(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclInactive_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnAccountAclInactive(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclAdd_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnAccountAclAdd(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclActive_002, TestSize.Level0)
+{
+    TrustDeviceProfile profile;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->ProfileChangeListenerStub::OnAccountAclActive(profile);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclAddInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclAddInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclActiveInner_001, TestSize.Level0)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclActiveInner(data, reply);
+    EXPECT_EQ(ERR_FLATTEN_OBJECT, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByDeleteInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByDeleteInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnDeviceAclInactiveByUpdateInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnDeviceAclInactiveByUpdateInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclDeleteInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclDeleteInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclInactiveInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclInactiveInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclAddInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclAddInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, OnAccountAclActiveInner_002, TestSize.Level0)
+{
+    MessageParcel data;
+    TrustDeviceProfile profile;
+    ASSERT_TRUE(profile.Marshalling(data));
+    MessageParcel reply;
+    ASSERT_NE(listenerStub_, nullptr);
+    int32_t ret = listenerStub_->OnAccountAclActiveInner(data, reply);
+    EXPECT_EQ(DP_SUCCESS, ret);
+}
+
+namespace {
+template<typename Profile>
+void CheckSuccessfulDispatch(ProfileChangeListenerStub& listener, DpIpcInterfaceCode code, bool update)
+{
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    Profile profile;
+    ASSERT_TRUE(data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor()));
+    ASSERT_TRUE(profile.Marshalling(data));
+    if (update) {
+        ASSERT_TRUE(profile.Marshalling(data));
+    }
+    EXPECT_EQ(listener.OnRemoteRequest(static_cast<uint32_t>(code), data, reply, option), DP_SUCCESS);
+    int32_t status = ERR_FLATTEN_OBJECT;
+    ASSERT_TRUE(reply.ReadInt32(status));
+    EXPECT_EQ(status, DP_SUCCESS);
+}
+} // namespace
+
+HWTEST_F(ProfileChangeListenerStubTest, DispatchTrustAndAclProfiles_001, TestSize.Level0)
+{
+    ASSERT_NE(listenerStub_, nullptr);
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_TRUST_DEVICE_PROFILE_ADD, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_TRUST_DEVICE_PROFILE_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_TRUST_DEVICE_PROFILE_UPDATE, true));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_TRUST_DEVICE_PROFILE_ACTIVE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_TRUST_DEVICE_PROFILE_INACTIVE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_DEVICE_ACL_INACTIVE_BY_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_DEVICE_ACL_INACTIVE_BY_UPDATE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_ACCOUNT_ACL_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_ACCOUNT_ACL_INACTIVE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_ACCOUNT_ACL_ADD, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<TrustDeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_ACCOUNT_ACL_ACTIVE, false));
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, DispatchDeviceProfiles_001, TestSize.Level0)
+{
+    ASSERT_NE(listenerStub_, nullptr);
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<DeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_DEVICE_PROFILE_ADD, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<DeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_DEVICE_PROFILE_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<DeviceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_DEVICE_PROFILE_UPDATE, true));
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, DispatchServiceProfiles_001, TestSize.Level0)
+{
+    ASSERT_NE(listenerStub_, nullptr);
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<ServiceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_SERVICE_PROFILE_ADD, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<ServiceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_SERVICE_PROFILE_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<ServiceProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_SERVICE_PROFILE_UPDATE, true));
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, DispatchCharacteristicProfiles_001, TestSize.Level0)
+{
+    ASSERT_NE(listenerStub_, nullptr);
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<CharacteristicProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_CHAR_PROFILE_ADD, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<CharacteristicProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_CHAR_PROFILE_DELETE, false));
+    ASSERT_NO_FATAL_FAILURE(CheckSuccessfulDispatch<CharacteristicProfile>(*listenerStub_,
+        DpIpcInterfaceCode::ON_CHAR_PROFILE_UPDATE, true));
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, UnknownRequestUsesIpcFallback_001, TestSize.Level0)
+{
+    constexpr uint32_t UNKNOWN_REQUEST_CODE = UINT32_MAX;
+    MessageParcel data;
+    MessageParcel referenceData;
+    MessageParcel reply;
+    MessageParcel referenceReply;
+    MessageOption option;
+    ASSERT_NE(listenerStub_, nullptr);
+    ASSERT_TRUE(data.WriteInterfaceToken(IProfileChangeListener::GetDescriptor()));
+    int32_t expected = listenerStub_->IPCObjectStub::OnRemoteRequest(
+        UNKNOWN_REQUEST_CODE, referenceData, referenceReply, option);
+    EXPECT_EQ(listenerStub_->OnRemoteRequest(UNKNOWN_REQUEST_CODE, data, reply, option), expected);
+    EXPECT_EQ(reply.GetDataSize(), referenceReply.GetDataSize());
+}
+
+HWTEST_F(ProfileChangeListenerStubTest, InvalidTokenRejectsBothDispatchGroups_001, TestSize.Level0)
+{
+    ASSERT_NE(listenerStub_, nullptr);
+    for (auto code : {DpIpcInterfaceCode::ON_ACCOUNT_ACL_ACTIVE, DpIpcInterfaceCode::ON_CHAR_PROFILE_UPDATE}) {
+        MessageParcel data;
+        MessageParcel reply;
+        MessageOption option;
+        ASSERT_TRUE(data.WriteInterfaceToken(u"invalid.profile.listener"));
+        EXPECT_EQ(listenerStub_->OnRemoteRequest(static_cast<uint32_t>(code), data, reply, option),
+            DP_INTERFACE_CHECK_FAILED);
+        EXPECT_EQ(reply.GetDataSize(), 0U);
+    }
+}
+
 } // namespace DistributedDeviceProfile
 } // namespace OHOS

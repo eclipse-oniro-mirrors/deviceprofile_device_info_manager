@@ -70,13 +70,16 @@ ohos_shared_library("distributed_device_profile_svr") {
     cflags = [
       "-fPIC",
       "-D_FORTIFY_SOURCE=2",
-      "-O2",
+      "-Oz",
     ]
     if (dp_os_account_part_exists) {
       cflags += [ "-DDP_OS_ACCOUNT_PART_EXISTS" ]
     }
     if (!device_info_manager_supported_switch || device_info_manager_common) {
       cflags += [ "-DDEVICE_PROFILE_SWITCH_DISABLE" ]
+    }
+    if (device_info_manager_adaptation_watch) {
+      cflags += [ "-DWATCH_SUPPORT" ]
     }
 
     cflags_cc = cflags
@@ -116,6 +119,7 @@ ohos_shared_library("distributed_device_profile_svr") {
       "src/dm_adapter/dm_adapter.cpp",
       "src/localserviceinfomanager/local_service_info_manager.cpp",
       "src/multiusermanager/multi_user_manager.cpp",
+      "src/multiusermanager/dp_account_query.cpp",
       "src/permissionmanager/permission_manager.cpp",
       "src/persistenceadapter/assetadapter/asset_adapter.cpp",
       "src/persistenceadapter/kvadapter/business_event_adapter.cpp",
@@ -148,7 +152,10 @@ ohos_shared_library("distributed_device_profile_svr") {
       "${device_profile_path}/radar:device_profile_radar",
     ]
 
-    configs = [ ":device_info_manager_config" ]
+    configs = [
+      ":device_info_manager_config",
+      "${device_profile_common}:dp_size_lto_config",
+    ]
 
     external_deps = [
       "access_token:libaccesstoken_sdk",

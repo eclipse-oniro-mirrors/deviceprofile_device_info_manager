@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -106,7 +106,13 @@ enum ProfileChangeType {
     CHAR_PROFILE_DELETE = 12,
     TRUST_DEVICE_PROFILE_ACTIVE = 13,
     TRUST_DEVICE_PROFILE_INACTIVE = 14,
-    PROFILE_CHANGE_TYPE_MAX = 15
+    DEVICE_ACL_INACTIVE_BY_DELETE = 15,
+    DEVICE_ACL_INACTIVE_BY_UPDATE = 16,
+    ACCOUNT_ACL_DELETE = 17,
+    ACCOUNT_ACL_INACTIVE = 18,
+    ACCOUNT_ACL_ADD = 19,
+    ACCOUNT_ACL_ACTIVE = 20,
+    PROFILE_CHANGE_TYPE_MAX = 21
 };
 enum StaticCapabilityFlag {
     CAPABILITY_FLAG_MIN = -1,
@@ -125,14 +131,14 @@ enum class SwitchFlag : int32_t {
     SWITCH_FLAG_DISTRIBUTED_SUPER_MANAGER = 4,
     SWITCH_FLAG_MAX = 5
 };
-const std::unordered_map<std::string, SwitchFlag> SWITCH_SERVICE_MAP = {
+inline const std::unordered_map<std::string, SwitchFlag> SWITCH_SERVICE_MAP = {
     { "SwitchStatus_Key_Mouse_Edge_Crossing", SwitchFlag::SWITCH_FLAG_KEY_MOUSE_EDGE_CROSSING },
     { "SwitchStatus_Key_Distributed_Pasteboard", SwitchFlag::SWITCH_FLAG_KEY_DISTRIBUTED_PASTEBOARD },
     { "SwitchStatus_DcShareSwitch", SwitchFlag::SWITCH_FLAG_DCSHARESWITCH },
     { "SwitchStatus_Wifi_Display_Service", SwitchFlag::SWITCH_FLAG_WIFI_DISPLAY_SERVICE },
     { "SwitchStatus_Distributed_Super_Manager", SwitchFlag::SWITCH_FLAG_DISTRIBUTED_SUPER_MANAGER }
 };
-const std::unordered_map<std::string, StaticCapabilityFlag> CAPABILITY_FLAG_MAP = {
+inline const std::unordered_map<std::string, StaticCapabilityFlag> CAPABILITY_FLAG_MAP = {
     { "dmsfwk_svr_id", StaticCapabilityFlag::CAPABILITY_FLAG_DMS },
     { "pasteboardService", StaticCapabilityFlag::CAPABILITY_FLAG_PASTE_BOARD },
     { "distributedfiledaemon", StaticCapabilityFlag::CAPABILITY_FLAG_DISTRIBUTED_FILE_DAEMON },
