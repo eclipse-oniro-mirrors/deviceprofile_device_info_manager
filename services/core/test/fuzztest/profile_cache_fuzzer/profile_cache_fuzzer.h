@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Huawei Device Co., Ltd.
+ * Copyright (c) 2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -13,19 +13,21 @@
  * limitations under the License.
  */
 
-#ifndef DEVICE_PROFILE_MANAGER_FUZZER_H
-#define DEVICE_PROFILE_MANAGER_FUZZER_H
+#ifndef PROFILE_CACHE_FUZZER_H
+#define PROFILE_CACHE_FUZZER_H
 
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
+
+#define FUZZ_PROJECT_NAME "profile_cache_fuzzer"
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
-class DeviceProfileManagerFuzzer {
+class ProfileCacheFuzzer {
 public:
-    static void FuzzDeviceProfileManager(const uint8_t* data, size_t size);
+    static void FuzzProfileCache(const uint8_t* data, size_t size);
 };
 } // namespace DistributedDeviceProfile
 } // namespace OHOS
 
-#endif // DEVICE_PROFILE_MANAGER_FUZZER_H
+#endif // PROFILE_CACHE_FUZZER_H

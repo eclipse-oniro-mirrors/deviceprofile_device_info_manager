@@ -16,12 +16,8 @@ import("//build/ohos_var.gni")
 import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
 
 config("device_info_manager_config") {
-  visibility = [
-    ":*",
-    "./test/*",
-    "//foundation/deviceprofile/device_info_manager/test/*",
-    "//foundation/deviceprofile/device_info_manager/test/fuzztest/*",
-  ]
+  visibility = [ ":*" ]
+  visibility += [ "./test/*" ]
   include_dirs = [
     "include",
     "include/businesseventmanager",

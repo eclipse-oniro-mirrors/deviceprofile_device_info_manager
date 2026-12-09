@@ -19,10 +19,12 @@ group("fuzztest") {
     "businesseventmanager_fuzzer:fuzztest",
     "highriskinterface_fuzzer:fuzztest",
     "newdeviceprofile_fuzzer:fuzztest",
+    "profile_cache_fuzzer:fuzztest",
     "profileutils_fuzzer:fuzztest",
     "serviceinfo_client_fuzzer:fuzztest",
     "serviceinfoproxy_fuzzer:fuzztest",
     "trustprofilemanager_fuzzer:fuzztest",
+    "device_profile_manager_fuzzer:fuzztest",
     "deviceprofilestub_fuzzer:fuzztest",
   ]
 }

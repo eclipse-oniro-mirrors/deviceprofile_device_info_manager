@@ -1,4 +1,4 @@
-# Copyright (c) 2025 Huawei Device Co., Ltd.
+# Copyright (c) 2026 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
@@ -18,26 +18,20 @@ import("//build/test.gni")
 import("//foundation/deviceprofile/device_info_manager/deviceprofile.gni")
 module_output_path = fuzz_test_output_path
 
-device_profile_include_dirs = [
-  "//foundation/deviceprofile/device_info_manager/services/core/include",
-  "//foundation/deviceprofile/device_info_manager/services/core/include/utils",
-  "//foundation/deviceprofile/device_info_manager/common/include/constants",
-  "//foundation/deviceprofile/device_info_manager/common/include/interfaces",
-  "//foundation/deviceprofile/device_info_manager/common/include/utils",
-]
+device_profile_configs =
+    [ "${device_profile_service}:device_info_manager_config" ]
 
 device_profile_deps = [
   "${device_profile_innerkits}:distributed_device_profile_sdk",
   "${device_profile_service}:distributed_device_profile_svr",
-  "${device_profile_common}:distributed_device_profile_common",
 ]
 
 ##############################fuzztest##########################################
-ohos_fuzztest("ProfileCacheFuzzTest") {
+ohos_fuzztest("DeviceProfileManagerFuzzTest") {
   module_out_path = module_output_path
 
   fuzz_config_file =
-      "//foundation/deviceprofile/device_info_manager/test/fuzztest/profile_cache_fuzzer"
+      "${device_profile_service}/test/fuzztest/device_profile_manager_fuzzer"
 
   cflags = [
     "-g",
@@ -48,28 +42,32 @@ ohos_fuzztest("ProfileCacheFuzzTest") {
     "-fno-omit-frame-pointer",
   ]
 
-  include_dirs = device_profile_include_dirs
+  configs = device_profile_configs
 
-  sources = [ "profile_cache_fuzzer.cpp" ]
+  sources = [ "device_profile_manager_fuzzer.cpp" ]
 
   deps = device_profile_deps
 
   external_deps = [
+    "access_token:libaccesstoken_sdk",
+    "access_token:libnativetoken",
+    "access_token:libtoken_setproc",
+    "cJSON:cjson_static",
     "c_utils:utils",
+    "common_event_service:cesfwk_innerkits",
+    "config_policy:configpolicy_util",
     "eventhandler:libeventhandler",
-    "device_manager:devicemanagersdk",
-    "dmsfwk:common_sdk",
     "hilog:libhilog",
+    "init:libbegetutil",
     "ipc:ipc_core",
     "safwk:system_ability_fwk",
     "samgr:samgr_proxy",
-    "relational_store:native_rdb",
+    "selinux_adapter:librestorecon",
   ]
 }
-###############################################################################
+
 group("fuzztest") {
   testonly = true
 
-  deps = [ ":ProfileCacheFuzzTest" ]
+  deps = [ ":DeviceProfileManagerFuzzTest" ]
 }
-###############################################################################
