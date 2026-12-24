@@ -38,7 +38,7 @@
 | 阶段 | 操作 | 代码锚点 | 源码路径 |
 |------|------|----------|----------|
 | 入口 | `PutAccessControlProfile` (StubNew) | `PutAccessControlProfileInner` | `services/core/src/distributed_device_profile_service_new.cpp` |
-| 可信校验 | `PermissionManager::IsCallerTrust(PUT_ACCESS_CONTROL_PROFILE)` | `IsCallerTrust` | `services/core/src/permissionmanager/permission_manager.cpp` |
+| 可信校验 | `PermissionManager::CheckCallerPermission()`（校验 `ohos.permission.ACCESS_SERVICE_DP`） | `CheckCallerPermission` | `services/core/src/permissionmanager/permission_manager.cpp` |
 | 路由 | `TrustProfileManager::PutAccessControlProfile` | `PutAccessControlProfile` | `services/core/src/trustprofilemanager/trust_profile_manager.cpp:111` |
 | 扫描匹配 | `CheckDeviceIdAndUserIdExists` | `:2010` | 同上 |
 | 分配 ID | `SetAccessControlProfileId` | `:1619` | 同上 |
@@ -87,7 +87,7 @@
 
 ## 7. 权限模型
 
-`PermissionManager::IsCallerTrust(interfaceName)` / `CheckCallerPermission()` 在每个外部 API 入口调用。`GetCallerProcName()` 经 `access_token:libaccesstoken_sdk` 的 `GetNativeTokenInfo(callingPid, ...)` 从 IPC 上下文取调用进程名，再与 `permissionMap_[interfaceName]` 比对：`permissionMap_[name].count(procName) > 0 || permissionMap_[name].count("all") > 0`。`permissionMap_` 在 `PermissionManager::Init()` 经 `config_policy` 的 `GetCfgFiles("deviceprofile/permission.json")` 定位并 cJSON 解析加载。加载失败→`permissionMap_` 为空→所有受保护 API 被拒。
+`PermissionManager::CheckCallerPermission()` 在每个外部 API 入口调用：校验 tokenID 有效性、`ATokenTypeEnum::TOKEN_NATIVE`，再经 `AccessTokenKit::VerifyAccessToken` 校验 `ohos.permission.ACCESS_SERVICE_DP`。`IsCallerTrust(interfaceName)` 仅校验 token 类型，不校验系统权限，不再用于 Service 层外部接口（保留供测试）。`CheckCallerSyncPermission()` 同构但校验 `ohos.permission.SYNC_PROFILE_DP`。`GetCallerProcName()` 经 `access_token:libaccesstoken_sdk` 的 `GetNativeTokenInfo` 取调用进程名用于日志。`permission/permission.json` 为调用方进程白名单配置（`ohos_prebuilt_etc("permission_json")` 预安装到 `deviceprofile/`）。
 
 锚点：`permission_manager.cpp`、`permission/permission.json`（`ohos_prebuilt_etc("permission_json")` 安装到 `deviceprofile/`）。
 
@@ -118,19 +118,19 @@
 |------|------|------|
 | 更新 ACL 不可变字段（`accesserId`/`accesseeId` 等） | 返回 `DP_UPDATE_ACL_NOT_ALLOW`(98566249) | 仅可改 status 等可变字段；不可变字段须删后重建 |
 | 插入重复 ACL | 返回 `DP_DATA_EXISTS`(98566253) | `IsAclExists` 已检测，调用方应先查再插 |
-| 调用方不在 `PUT_ACCESS_CONTROL_PROFILE` 白名单 | 返回 `DP_PERMISSION_DENIED`(98566155) | 仅 `device_manager`/`softbus_server` 可写 ACL |
-| 调用方不在 `PUT_SESSION_KEY` 白名单 | 返回 `DP_PERMISSION_DENIED`(98566155) | 仅 `device_manager`/`softbus_server` 可写会话密钥 |
+| 调用方未持有 `ohos.permission.ACCESS_SERVICE_DP`（写 ACL） | 返回 `DP_PERMISSION_DENIED`(98566155) | 仅持权限的 native 进程（如 `device_manager`/`softbus_server`）可写 ACL |
+| 调用方未持有 `ohos.permission.ACCESS_SERVICE_DP`（写会话密钥） | 返回 `DP_PERMISSION_DENIED`(98566155) | 仅持权限的 native 进程可写会话密钥 |
 | `permission.json` 解析失败 | `permissionMap_` 为空，所有受保护 API 全部被拒 | 检查配置路径与 JSON 合法性；失败码 `DP_PARSE_PERMISSION_JSON_FAIL`(98566207) |
 | 期望 `GetAllAccessControlProfile` 返回 LNN ACL | 拿不到 LNN 临时信任 | 用 `GetAllAclIncludeLnnAcl`(接口码 66) |
 | 删除 ACL 时跳过级联 | accesser/accessee/trust_device 残留孤儿行 | 必须走 `DeleteAccessControlProfileCheck` 四级级联 |
-| 用 `PutAccessControlProfile` 写非信任设备 | `IsCallerTrust` 校验失败被拒 | 信任/会话密钥接口须受信调用方，不开放给 `all` |
+| 用 `PutAccessControlProfile` 写非信任设备 | `CheckCallerPermission` 校验失败被拒 | 调用方须为持 `ohos.permission.ACCESS_SERVICE_DP` 的 native 进程 |
 
 ## 10. 反模式 / 修改前检查
 
 - 新增 ACL 字段必须同步：`AccessControlProfile` 头、`access_control_table` schema 与 `RDB_VERSION` 迁移、`IsAclExists` 重复检测字段集、双向查询 `GenerateQueryProfile`、权限白名单（若需受信）。漏改即出现重复检测失效或查询漏字段。
 - 修改级联顺序前必须确认引用计数 COUNT 语义；改错会导致 trust_device 被误删或残留。
 - 不允许直接操作 `RdbStore` 绕过 `TrustProfileManager`；统一经 `RdbAdapter` 以保证级联与通知。
-- 新增受保护接口必须在 `permission.json` 加白名单条目，否则 `IsCallerTrust` 永远拒绝。
+- 新增受保护接口必须经 `CheckCallerPermission`/`CheckCallerSyncPermission` 鉴权（调用方须持有对应系统权限），并按 AGENTS.md 接口码约束评估 `permission.json` 白名单条目。
 - 修改 `bindType`/`bindLevel` 枚举值须同步 `BindType`/`BindLevel` 枚举与 ACL 校验范围；值不连续（`[1-3]` 与 `[256,512,1282]`），勿手工推算。
 
 ## 11. 测试指引
