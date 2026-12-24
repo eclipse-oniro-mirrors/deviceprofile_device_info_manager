@@ -255,7 +255,7 @@
 
 ## 16. PutSessionKey（Asset 加密存储）
 
-**前置：** 调用方通过 `CheckCallerPermission` 校验（native token + `ohos.permission.ACCESS_SERVICE_DP`）；Asset 可访问性 `SEC_ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED`。
+**前置：** 调用方通过 `CheckCallerPermission` 校验（native token + `ohos.permission.ACCESS_SERVICE_DP`）；Asset 访问时机约束 `SEC_ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED`（设备首次解锁后方可读取）。
 
 **严格时序：**
 
