@@ -391,6 +391,10 @@ int32_t ProfileUtils::AccessControlProfileToEntries(const AccessControlProfile& 
     values.PutInt(STATUS, profile.GetStatus());
     values.PutInt(BIND_LEVEL, profile.GetBindLevel());
     values.PutString(EXTRA_DATA, profile.GetExtraData());
+    values.PutString(BIZ, profile.GetBiz());
+    values.PutString(BENEFIT_BUSINESS, profile.GetBenefitBusiness());
+    values.PutString(TARGET_SERVICE_ID, profile.GetTargetServiceId());
+    values.PutString(SERVICE_ID, profile.GetServiceId());
     return DP_SUCCESS;
 }
 
@@ -1273,6 +1277,10 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     int64_t lastAuthTime = rowEntity.Get(LAST_AUTH_TIME);
     int32_t bindLevel = rowEntity.Get(BIND_LEVEL);
     std::string extraData = rowEntity.Get(EXTRA_DATA);
+    std::string biz = rowEntity.Get(BIZ);
+    std::string benefitBusiness = rowEntity.Get(BENEFIT_BUSINESS);
+    std::string targetServiceId = rowEntity.Get(TARGET_SERVICE_ID);
+    std::string serviceId = rowEntity.Get(SERVICE_ID);
 
     accessControlProfile.SetAccessControlId(accessControlId);
     accessControlProfile.SetAccesserId(accesserId);
@@ -1288,6 +1296,10 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     accessControlProfile.SetLastAuthTime(lastAuthTime);
     accessControlProfile.SetBindLevel(bindLevel);
     accessControlProfile.SetExtraData(extraData);
+    accessControlProfile.SetBiz(biz);
+    accessControlProfile.SetBenefitBusiness(benefitBusiness);
+    accessControlProfile.SetTargetServiceId(targetServiceId);
+    accessControlProfile.SetServiceId(serviceId);
     return DP_SUCCESS;
 }
 

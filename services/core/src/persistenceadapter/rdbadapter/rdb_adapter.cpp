@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2023-2025 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,9 +18,11 @@
 #include <unistd.h>
 #include "rdb_adapter.h"
 #include "rdb_errno.h"
+#include "cJSON.h"
 #include "distributed_device_profile_constants.h"
 #include "distributed_device_profile_errors.h"
 #include "distributed_device_profile_log.h"
+#include "profile_utils.h"
 
 namespace OHOS {
 namespace DistributedDeviceProfile {
@@ -44,6 +46,7 @@ namespace {
         return false;
     }
     constexpr char TAG[] = "rdbAdapter";
+    constexpr char ACL_COLUMN_TYPE_TEXT[] = "TEXT";
 }
 
 RdbAdapter::RdbAdapter()
@@ -67,7 +70,7 @@ int32_t RdbAdapter::Init()
     HILOGI("not need MigrateDatabase");
     {
         std::lock_guard<std::mutex> lock(rdbAdapterMtx_);
-        ret = ConnectDB(store_, RDB_VERSION_5_1_2, ACL_RDB_PATH + DATABASE_NAME);
+        ret = ConnectDB(store_, RDB_VERSION_8_0, ACL_RDB_PATH + DATABASE_NAME);
     }
     if (ret != DP_SUCCESS) {
         HILOGE("Connect new DB failed,ret:%{public}d", ret);
@@ -257,7 +260,7 @@ int32_t RdbAdapter::CreateTable(const std::string& sql)
 
 int32_t RdbAdapter::MigrateDatabase()
 {
-    int32_t ret = ConnectDB(preMigStore_, RDB_VERSION_5_1_2, RDB_PATH + DATABASE_NAME);
+    int32_t ret = ConnectDB(preMigStore_, RDB_VERSION_8_0, RDB_PATH + DATABASE_NAME);
     if (ret != DP_SUCCESS) {
         HILOGE("Connect preMigStore DB failed,ret:%{public}d", ret);
         return ret;
@@ -273,7 +276,7 @@ int32_t RdbAdapter::MigrateDatabase()
         return DP_PRE_MIGRATION_DB_AVAILABLE;
     }
 
-    ret = ConnectDB(postMigStore_, RDB_VERSION_5_1_2, ACL_RDB_PATH + DATABASE_NAME);
+    ret = ConnectDB(postMigStore_, RDB_VERSION_8_0, ACL_RDB_PATH + DATABASE_NAME);
     if (ret != DP_SUCCESS) {
         HILOGE("ConnectNewDB failed,use old DB,ret:%{public}d", ret);
         return DP_PRE_MIGRATION_DB_AVAILABLE;
@@ -287,7 +290,7 @@ int32_t RdbAdapter::MigrateDatabase()
             return DP_PRE_MIGRATION_DB_UNAVAILABLE;
         }
         preMigStore_ = nullptr;
-        ret = ConnectDB(preMigStore_, RDB_VERSION_5_1_2, RDB_PATH + DATABASE_NAME);
+        ret = ConnectDB(preMigStore_, RDB_VERSION_8_0, RDB_PATH + DATABASE_NAME);
         if (ret != DP_SUCCESS) {
             HILOGE("Connect preMigStore DB failed,ret:%{public}d", ret);
             return ret;
@@ -366,17 +369,34 @@ int32_t OpenCallback::OnCreate(RdbStore& store)
 int32_t OpenCallback::OnUpgrade(RdbStore& store, int oldVersion, int newVersion)
 {
     HILOGI("rdbStore upgrade, oldVersion : %{public}d, newVersion : %{public}d", oldVersion, newVersion);
-    if (oldVersion == RDB_VERSION && newVersion == RDB_VERSION_5_1) {
-        UpgradeVersionOneToTwo(store);
+    if (oldVersion >= newVersion) {
+        HILOGE("oldVersion is not less than newVersion, skip upgrade");
+        return DP_NOT_SUPPORT;
     }
-    if (oldVersion == RDB_VERSION_5_1 && newVersion == RDB_VERSION_5_1_2) {
-        UpgradeVersionTwoToThree(store);
-    }
-    if (oldVersion == RDB_VERSION && newVersion == RDB_VERSION_5_1_2) {
-        UpgradeVersionOneToTwo(store);
-        UpgradeVersionTwoToThree(store);
+    for (int32_t version = oldVersion; version < newVersion; ++version) {
+        int32_t ret = UpgradeOneStep(store, version, version + 1);
+        if (ret != DP_SUCCESS) {
+            HILOGE("upgrade step from %{public}d to %{public}d failed, ret : %{public}d",
+                version, version + 1, ret);
+            return ret;
+        }
     }
     return DP_SUCCESS;
+}
+
+int32_t OpenCallback::UpgradeOneStep(RdbStore& store, int fromVersion, int toVersion)
+{
+    if (fromVersion == RDB_VERSION && toVersion == RDB_VERSION_5_1) {
+        return UpgradeVersionOneToTwo(store);
+    }
+    if (fromVersion == RDB_VERSION_5_1 && toVersion == RDB_VERSION_5_1_2) {
+        return UpgradeVersionTwoToThree(store);
+    }
+    if (fromVersion == RDB_VERSION_5_1_2 && toVersion == RDB_VERSION_8_0) {
+        return UpgradeVersionThreeToFour(store);
+    }
+    HILOGE("unsupported upgrade step from %{public}d to %{public}d", fromVersion, toVersion);
+    return DP_NOT_SUPPORT;
 }
 
 int32_t OpenCallback::CreateTable(RdbStore& store)
@@ -561,6 +581,156 @@ int32_t OpenCallback::AddAceeColumnTwoToThree(RdbStore &store)
     }
     if (store.ExecuteSql(ALTER_TABLE_ACEE_ADD_COLUMN_ACEE_EXTRA_DATA) != NativeRdb::E_OK) {
         HILOGE("add column accesseeExtraData to acee table failed");
+        return DP_CREATE_TABLE_FAIL;
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
+{
+    int32_t ret = AddAclColumnThreeToFour(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("AddAclColumnThreeToFour failed");
+        return ret;
+    }
+    ret = DropAndRebuildAclIndex(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DropAndRebuildAclIndex failed");
+        return ret;
+    }
+    ret = BackfillServiceIdColumn(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("BackfillServiceIdColumn failed");
+        return ret;
+    }
+    ret = DeleteOrphanAcl(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DeleteOrphanAcl failed");
+        return ret;
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::AddAclColumnThreeToFour(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    const std::vector<std::pair<std::string, std::string>> aclColumns = {
+        { BIZ, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ },
+        { BENEFIT_BUSINESS, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS },
+        { TARGET_SERVICE_ID, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID },
+        { SERVICE_ID, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
+    };
+    for (const auto& column : aclColumns) {
+        int32_t errCode = DP_SUCCESS;
+        bool isExistColumn = ProfileUtils::IsExistColumn(store, ACCESS_CONTROL_TABLE, column.first,
+            ACL_COLUMN_TYPE_TEXT, errCode);
+        if (errCode != DP_SUCCESS) {
+            HILOGE("check column %{public}s failed, errCode : %{public}d", column.first.c_str(), errCode);
+            return errCode;
+        }
+        if (isExistColumn) {
+            HILOGI("column %{public}s already exists, skip add column", column.first.c_str());
+            continue;
+        }
+        if (store.ExecuteSql(column.second) != NativeRdb::E_OK) {
+            HILOGE("add column %{public}s to acl table failed", column.first.c_str());
+            return DP_CREATE_TABLE_FAIL;
+        }
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::DropAndRebuildAclIndex(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL) != NativeRdb::E_OK) {
+        HILOGE("delete old unique index to acl table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    if (store.ExecuteSql(CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+        HILOGE("create new unique index to acl table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::BackfillServiceIdColumn(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    std::shared_ptr<ResultSet> resultSet = store.QuerySql(SELECT_ACCESS_CONTROL_TABLE,
+        std::vector<ValueObject> {});
+    if (resultSet == nullptr) {
+        HILOGE("resultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    int32_t rowCount = ROWCOUNT_INIT;
+    if (resultSet->GetRowCount(rowCount) != DP_SUCCESS) {
+        HILOGE("GetRowCount failed");
+        resultSet->Close();
+        return DP_GET_RESULTSET_FAIL;
+    }
+    int32_t backfillCount = 0;
+    while (resultSet->GoToNextRow() == DP_SUCCESS) {
+        RowEntity rowEntity;
+        if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
+            HILOGE("GetRow failed");
+            resultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        int64_t accessControlId = rowEntity.Get(ACCESS_CONTROL_ID);
+        std::string extraData = rowEntity.Get(EXTRA_DATA);
+        std::string serviceId = ParseServiceIdFromExtraData(extraData);
+        if (serviceId.empty()) {
+            continue;
+        }
+        ValuesBucket values;
+        values.PutString(SERVICE_ID, serviceId);
+        int32_t changedRows = 0;
+        int32_t ret = store.Update(changedRows, ACCESS_CONTROL_TABLE, values, ACCESSCONTROLID_EQUAL_CONDITION,
+            std::vector<ValueObject> { ValueObject(accessControlId) });
+        if (ret != NativeRdb::E_OK) {
+            HILOGE("backfill serviceId failed, accessControlId : %{public}ld, ret : %{public}d",
+                static_cast<long>(accessControlId), ret);
+            resultSet->Close();
+            return DP_RDBADAPTER_UPDATE_FAIL;
+        }
+        backfillCount++;
+    }
+    resultSet->Close();
+    HILOGI("backfill serviceId finished, count : %{public}d", backfillCount);
+    return DP_SUCCESS;
+}
+
+std::string OpenCallback::ParseServiceIdFromExtraData(const std::string& extraData)
+{
+    if (extraData.empty()) {
+        return "";
+    }
+    cJSON* json = cJSON_Parse(extraData.c_str());
+    if (json == nullptr || !cJSON_IsObject(json)) {
+        if (json != nullptr) {
+            cJSON_Delete(json);
+        }
+        return "";
+    }
+    cJSON* serviceIdItem = cJSON_GetObjectItemCaseSensitive(json, SERVICE_ID.c_str());
+    std::string serviceId;
+    if (serviceIdItem != nullptr && !cJSON_IsInvalid(serviceIdItem)) {
+        if (cJSON_IsString(serviceIdItem) && (serviceIdItem->valuestring != nullptr)) {
+            serviceId = serviceIdItem->valuestring;
+        } else if (cJSON_IsNumber(serviceIdItem)) {
+            serviceId = std::to_string(static_cast<int64_t>(serviceIdItem->valuedouble));
+        }
+    }
+    cJSON_Delete(json);
+    return serviceId;
+}
+
+int32_t OpenCallback::DeleteOrphanAcl(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    if (store.ExecuteSql(DELETE_ORPHAN_ACCESS_CONTROL_SQL) != NativeRdb::E_OK) {
+        HILOGE("delete orphan acl failed");
         return DP_CREATE_TABLE_FAIL;
     }
     return DP_SUCCESS;

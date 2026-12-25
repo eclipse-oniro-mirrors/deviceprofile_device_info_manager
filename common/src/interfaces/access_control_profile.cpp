@@ -41,6 +41,10 @@ AccessControlProfile::AccessControlProfile()
     deviceIdType_((uint32_t)DeviceIdType::MIN),
     deviceIdHash_(""),
     extraData_(""),
+    biz_(""),
+    benefitBusiness_(""),
+    targetServiceId_(""),
+    serviceId_(""),
     accesser_({}),
     accessee_({})
 {
@@ -208,6 +212,46 @@ void AccessControlProfile::SetExtraData(const std::string& extraData)
     extraData_ = extraData;
 }
 
+std::string AccessControlProfile::GetBiz() const
+{
+    return biz_;
+}
+
+void AccessControlProfile::SetBiz(const std::string& biz)
+{
+    biz_ = biz;
+}
+
+std::string AccessControlProfile::GetBenefitBusiness() const
+{
+    return benefitBusiness_;
+}
+
+void AccessControlProfile::SetBenefitBusiness(const std::string& benefitBusiness)
+{
+    benefitBusiness_ = benefitBusiness;
+}
+
+std::string AccessControlProfile::GetTargetServiceId() const
+{
+    return targetServiceId_;
+}
+
+void AccessControlProfile::SetTargetServiceId(const std::string& targetServiceId)
+{
+    targetServiceId_ = targetServiceId;
+}
+
+std::string AccessControlProfile::GetServiceId() const
+{
+    return serviceId_;
+}
+
+void AccessControlProfile::SetServiceId(const std::string& serviceId)
+{
+    serviceId_ = serviceId;
+}
+
 bool AccessControlProfile::Marshalling(MessageParcel& parcel) const
 {
     WRITE_HELPER_RET(parcel, Int64, accessControlId_, false);
@@ -224,6 +268,10 @@ bool AccessControlProfile::Marshalling(MessageParcel& parcel) const
     WRITE_HELPER_RET(parcel, Uint32, deviceIdType_, false);
     WRITE_HELPER_RET(parcel, String, deviceIdHash_, false);
     WRITE_HELPER_RET(parcel, String, extraData_, false);
+    WRITE_HELPER_RET(parcel, String, biz_, false);
+    WRITE_HELPER_RET(parcel, String, benefitBusiness_, false);
+    WRITE_HELPER_RET(parcel, String, targetServiceId_, false);
+    WRITE_HELPER_RET(parcel, String, serviceId_, false);
     accesser_.Marshalling(parcel);
     accessee_.Marshalling(parcel);
     return true;
@@ -245,6 +293,10 @@ bool AccessControlProfile::UnMarshalling(MessageParcel& parcel)
     READ_HELPER_RET(parcel, Uint32, deviceIdType_, false);
     READ_HELPER_RET(parcel, String, deviceIdHash_, false);
     READ_HELPER_RET(parcel, String, extraData_, false);
+    READ_HELPER_RET(parcel, String, biz_, false);
+    READ_HELPER_RET(parcel, String, benefitBusiness_, false);
+    READ_HELPER_RET(parcel, String, targetServiceId_, false);
+    READ_HELPER_RET(parcel, String, serviceId_, false);
     accesser_.UnMarshalling(parcel);
     accessee_.UnMarshalling(parcel);
     return true;
@@ -268,6 +320,10 @@ std::string AccessControlProfile::dump() const
     cJSON_AddNumberToObject(json, DEVICE_ID_TYPE.c_str(), deviceIdType_);
     cJSON_AddStringToObject(json, DEVICE_ID_HASH.c_str(), deviceIdHash_.c_str());
     cJSON_AddStringToObject(json, EXTRA_DATA.c_str(), extraData_.c_str());
+    cJSON_AddStringToObject(json, BIZ.c_str(), biz_.c_str());
+    cJSON_AddStringToObject(json, BENEFIT_BUSINESS.c_str(), benefitBusiness_.c_str());
+    cJSON_AddStringToObject(json, TARGET_SERVICE_ID.c_str(), targetServiceId_.c_str());
+    cJSON_AddStringToObject(json, SERVICE_ID.c_str(), serviceId_.c_str());
     char* jsonChars = cJSON_PrintUnformatted(json);
     if (jsonChars == NULL) {
         cJSON_Delete(json);

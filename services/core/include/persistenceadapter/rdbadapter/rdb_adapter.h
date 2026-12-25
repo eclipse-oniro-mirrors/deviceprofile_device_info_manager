@@ -55,16 +55,23 @@ public:
     int32_t OnUpgrade(RdbStore& store, int oldVersion, int newVersion) override;
     int32_t CreateTable(RdbStore& store);
     int32_t CreateUniqueIndex(RdbStore& store);
+    int32_t UpgradeOneStep(RdbStore& store, int fromVersion, int toVersion);
     int32_t UpgradeVersionOneToTwo(RdbStore& store);
     int32_t UpgradeVersionTwoToThree(RdbStore& store);
+    int32_t UpgradeVersionThreeToFour(RdbStore& store);
     int32_t AddAcerColumnOneToTwo(RdbStore& store);
     int32_t AddAceeColumnOneToTwo(RdbStore& store);
     int32_t AddAclColumnTwoToThree(RdbStore& store);
     int32_t AddAcerColumnTwoToThree(RdbStore& store);
     int32_t AddAceeColumnTwoToThree(RdbStore& store);
+    int32_t AddAclColumnThreeToFour(RdbStore& store);
     int32_t DropAndRebuildIndex(RdbStore& store);
+    int32_t DropAndRebuildAclIndex(RdbStore& store);
+    int32_t BackfillServiceIdColumn(RdbStore& store);
+    int32_t DeleteOrphanAcl(RdbStore& store);
 
 private:
+    std::string ParseServiceIdFromExtraData(const std::string& extraData);
     std::mutex rdbStoreMtx_;
 };
 } // namespace DistributedDeviceProfile

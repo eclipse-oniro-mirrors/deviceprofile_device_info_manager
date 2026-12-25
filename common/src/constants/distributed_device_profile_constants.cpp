@@ -110,6 +110,10 @@ const std::string STATUS = "status";
 const std::string VALID_PERIOD = "validPeriod";
 const std::string LAST_AUTH_TIME = "lastAuthTime";
 const std::string EXTRA_DATA = "extraData";
+const std::string BIZ = "biz";
+const std::string BENEFIT_BUSINESS = "benefitBusiness";
+const std::string TARGET_SERVICE_ID = "targetServiceId";
+const std::string SERVICE_ID = "serviceId";
 /* Accesser Attribute */
 const std::string ACCESSER_DEVICE_ID = "accesserDeviceId";
 const std::string ACCESSER_USER_ID = "accesserUserId";
@@ -302,9 +306,13 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_SQL = "CREATE TABLE IF NOT EXISTS 
     deviceIdHash       TEXT,\
     status             INTEGER,\
     validPeriod        INTEGER,\
-    lastAuthTime       INTEGER,\
+    lastAuthTime        INTEGER,\
     bindLevel          INTEGER,\
-    extraData          TEXT);";
+    extraData          TEXT,\
+    biz                TEXT,\
+    benefitBusiness    TEXT,\
+    targetServiceId    TEXT,\
+    serviceId          TEXT);";
 const std::string CREATE_ACCESSER_TABLE_SQL = "CREATE TABLE IF NOT EXISTS accesser_table\
 (\
     accesserId               INTEGER PRIMARY KEY,\
@@ -361,7 +369,9 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL =
     deviceIdHash,\
     validPeriod,\
     lastAuthTime,\
-    bindLevel);";
+    bindLevel,\
+    biz,\
+    targetServiceId);";
 const std::string CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL =
 "CREATE UNIQUE INDEX if not exists unique_accesser_table ON accesser_table \
 (\
@@ -395,8 +405,19 @@ const std::string CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL =
 const std::string PRAGMA_ACCESSEE_TABLE = "PRAGMA table_info(accessee_table)";
 const std::string DROP_OLD_UNIQUE_INDEX_ON_ACER = "DROP INDEX unique_accesser_table";
 const std::string DROP_OLD_UNIQUE_INDEX_ON_ACEE = "DROP INDEX unique_accessee_table";
+const std::string DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL = "DROP INDEX IF EXISTS unique_access_control_table";
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_EXTRA_DATA =
     "ALTER TABLE access_control_table ADD COLUMN extraData TEXT DEFAULT ''";;
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ =
+    "ALTER TABLE access_control_table ADD COLUMN biz TEXT DEFAULT ''";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS =
+    "ALTER TABLE access_control_table ADD COLUMN benefitBusiness TEXT DEFAULT ''";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID =
+    "ALTER TABLE access_control_table ADD COLUMN targetServiceId TEXT DEFAULT ''";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID =
+    "ALTER TABLE access_control_table ADD COLUMN serviceId TEXT DEFAULT ''";
+const std::string DELETE_ORPHAN_ACCESS_CONTROL_SQL =
+    "DELETE FROM access_control_table WHERE trustDeviceId NOT IN (SELECT deviceId FROM trust_device_table)";
 const std::string ALTER_TABLE_ACER_ADD_COLUMN_ACER_DEVICE_NAME =
     "ALTER TABLE accesser_table ADD COLUMN accesserDeviceName TEXT DEFAULT ''";
 const std::string ALTER_TABLE_ACER_ADD_COLUMN_ACER_SERVICE_NAME =

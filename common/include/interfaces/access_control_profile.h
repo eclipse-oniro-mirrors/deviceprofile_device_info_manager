@@ -63,6 +63,14 @@ public:
     void SetDeviceIdHash(const std::string& deviceIdHash);
     std::string GetExtraData() const;
     void SetExtraData(const std::string& extraData);
+    std::string GetBiz() const;
+    void SetBiz(const std::string& biz);
+    std::string GetBenefitBusiness() const;
+    void SetBenefitBusiness(const std::string& benefitBusiness);
+    std::string GetTargetServiceId() const;
+    void SetTargetServiceId(const std::string& targetServiceId);
+    std::string GetServiceId() const;
+    void SetServiceId(const std::string& serviceId);
     bool Marshalling(MessageParcel& parcel) const override;
     bool UnMarshalling(MessageParcel& parcel) override;
     std::string dump() const override;
@@ -82,6 +90,10 @@ private:
     uint32_t deviceIdType_;
     std::string deviceIdHash_;
     std::string extraData_;
+    std::string biz_;
+    std::string benefitBusiness_;
+    std::string targetServiceId_;
+    std::string serviceId_;
     Accesser accesser_;
     Accessee accessee_;
 };
