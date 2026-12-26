@@ -52,6 +52,8 @@ namespace {
     constexpr char ACL_DEVICE_TYPE_KEY[] = "deviceType";
     // DmDeviceType::DEVICE_TYPE_CAR = 0x83 in device_manager.
     constexpr int32_t ACL_DEVICE_TYPE_CAR = 131;
+    // BindType::SAME_ACCOUNT in DP; DM_IDENTICAL_ACCOUNT in device_manager has the same value.
+    constexpr int32_t ACL_BIND_TYPE_SAME_ACCOUNT = 1;
 }
 
 RdbAdapter::RdbAdapter()
@@ -658,6 +660,7 @@ int32_t OpenCallback::DeleteCarDeviceAcl(RdbStore &store)
         return DP_GET_RESULTSET_FAIL;
     }
     std::vector<int64_t> aclIdsToDelete;
+    std::set<std::string> trustDeviceIdsTouched;
     while (resultSet->GoToNextRow() == DP_SUCCESS) {
         RowEntity rowEntity;
         if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
@@ -667,9 +670,17 @@ int32_t OpenCallback::DeleteCarDeviceAcl(RdbStore &store)
         }
         int64_t accesserId = rowEntity.Get(ACCESSER_ID);
         int64_t accesseeId = rowEntity.Get(ACCESSEE_ID);
-        if (carAccesserIds.count(accesserId) > 0 || carAccesseeIds.count(accesseeId) > 0) {
-            aclIdsToDelete.push_back(rowEntity.Get(ACCESS_CONTROL_ID));
+        if (carAccesserIds.count(accesserId) == 0 && carAccesseeIds.count(accesseeId) == 0) {
+            continue;
         }
+        // The same account trust relationship is established by the account, not by the car
+        // service binding, so it is kept. Only the ACLs left by the test phase are removed.
+        int32_t bindType = rowEntity.Get(BIND_TYPE);
+        if (bindType == ACL_BIND_TYPE_SAME_ACCOUNT) {
+            continue;
+        }
+        aclIdsToDelete.push_back(rowEntity.Get(ACCESS_CONTROL_ID));
+        trustDeviceIdsTouched.insert(rowEntity.Get(TRUST_DEVICE_ID));
     }
     resultSet->Close();
     for (int64_t aclId : aclIdsToDelete) {
@@ -683,6 +694,49 @@ int32_t OpenCallback::DeleteCarDeviceAcl(RdbStore &store)
     }
     HILOGI("delete car device acl finished, count : %{public}zu, car accesser : %{public}zu, car accessee : "
         "%{public}zu", aclIdsToDelete.size(), carAccesserIds.size(), carAccesseeIds.size());
+    ret = DeleteCarTrustDevice(store, trustDeviceIdsTouched);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DeleteCarTrustDevice failed");
+        return ret;
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::DeleteCarTrustDevice(RdbStore &store, const std::set<std::string> &trustDeviceIds)
+{
+    if (trustDeviceIds.empty()) {
+        return DP_SUCCESS;
+    }
+    int32_t deletedCount = 0;
+    for (const auto &trustDeviceId : trustDeviceIds) {
+        // A trust device whose ACLs have all been removed (no same account relationship left)
+        // is no longer trusted, so its trust_device_table row is removed with the ACLs.
+        std::shared_ptr<ResultSet> aclResultSet = store.QuerySql(
+            SELECT_ACCESS_CONTROL_TABLE_WHERE_TRUSTDEVICEID, std::vector<ValueObject> { ValueObject(trustDeviceId) });
+        if (aclResultSet == nullptr) {
+            HILOGE("aclResultSet is nullptr");
+            return DP_GET_RESULTSET_FAIL;
+        }
+        int32_t rowCount = ROWCOUNT_INIT;
+        if (aclResultSet->GetRowCount(rowCount) != DP_SUCCESS) {
+            HILOGE("GetRowCount failed");
+            aclResultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        aclResultSet->Close();
+        if (rowCount != 0) {
+            continue;
+        }
+        int32_t deleteRows = 0;
+        int32_t deleteRet = store.Delete(deleteRows, TRUST_DEVICE_TABLE, DEVICEID_EQUAL_CONDITION,
+            std::vector<ValueObject> { ValueObject(trustDeviceId) });
+        if (deleteRet != NativeRdb::E_OK) {
+            HILOGE("delete car trust device failed, ret : %{public}d", deleteRet);
+            return DP_RDBADAPTER_DELETE_FAIL;
+        }
+        deletedCount += deleteRows;
+    }
+    HILOGI("delete car trust device finished, count : %{public}d", deletedCount);
     return DP_SUCCESS;
 }
 

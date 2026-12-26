@@ -77,6 +77,7 @@ private:
     static bool IsCarDeviceExtraData(const std::string& extraData);
     static int32_t CollectCarDeviceIds(RdbStore& store, const std::string& selectSql, const std::string& idColumn,
         const std::string& extraDataColumn, std::set<int64_t>& carDeviceIds);
+    static int32_t DeleteCarTrustDevice(RdbStore& store, const std::set<std::string>& trustDeviceIds);
     std::mutex rdbStoreMtx_;
 };
 } // namespace DistributedDeviceProfile
