@@ -67,11 +67,16 @@ public:
     int32_t AddAclColumnThreeToFour(RdbStore& store);
     int32_t DropAndRebuildIndex(RdbStore& store);
     int32_t DropAndRebuildAclIndex(RdbStore& store);
+    int32_t DeleteCarDeviceAcl(RdbStore& store);
+    int32_t DeleteOrphanAccesserAccessee(RdbStore& store);
     int32_t BackfillServiceIdColumn(RdbStore& store);
     int32_t DeleteOrphanAcl(RdbStore& store);
 
 private:
     std::string ParseServiceIdFromExtraData(const std::string& extraData);
+    static bool IsCarDeviceExtraData(const std::string& extraData);
+    static int32_t CollectCarDeviceIds(RdbStore& store, const std::string& selectSql, const std::string& idColumn,
+        const std::string& extraDataColumn, std::set<int64_t>& carDeviceIds);
     std::mutex rdbStoreMtx_;
 };
 } // namespace DistributedDeviceProfile

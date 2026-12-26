@@ -16,6 +16,7 @@
 #include <mutex>
 #include <chrono>
 #include <unistd.h>
+#include <set>
 #include "rdb_adapter.h"
 #include "rdb_errno.h"
 #include "cJSON.h"
@@ -47,6 +48,10 @@ namespace {
     }
     constexpr char TAG[] = "rdbAdapter";
     constexpr char ACL_COLUMN_TYPE_TEXT[] = "TEXT";
+    // Key written by device_manager into accesser/accessee extraData; value is the device type.
+    constexpr char ACL_DEVICE_TYPE_KEY[] = "deviceType";
+    // DmDeviceType::DEVICE_TYPE_CAR = 0x83 in device_manager.
+    constexpr int32_t ACL_DEVICE_TYPE_CAR = 131;
 }
 
 RdbAdapter::RdbAdapter()
@@ -593,6 +598,19 @@ int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
         HILOGE("AddAclColumnThreeToFour failed");
         return ret;
     }
+    // The car (cockpit) service binding has no commercial legacy data, so the ACL rows left by
+    // the test phase are wiped on upgrade. Doing it before the index rebuild and the backfill
+    // keeps both steps working on the remaining rows only.
+    ret = DeleteCarDeviceAcl(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DeleteCarDeviceAcl failed");
+        return ret;
+    }
+    ret = DeleteOrphanAccesserAccessee(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DeleteOrphanAccesserAccessee failed");
+        return ret;
+    }
     ret = DropAndRebuildAclIndex(store);
     if (ret != DP_SUCCESS) {
         HILOGE("DropAndRebuildAclIndex failed");
@@ -607,6 +625,127 @@ int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
     if (ret != DP_SUCCESS) {
         HILOGE("DeleteOrphanAcl failed");
         return ret;
+    }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::DeleteCarDeviceAcl(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    // DEVICE_TYPE_CAR is 0x83 (131) in device_manager; an ACL with a car device on either side
+    // is a phone <-> car ACL and is removed.
+    std::set<int64_t> carAccesserIds;
+    int32_t ret = CollectCarDeviceIds(store, SELECT_ACCESSER_TABLE, ACCESSER_ID, ACCESSER_EXTRA_DATA,
+        carAccesserIds);
+    if (ret != DP_SUCCESS) {
+        HILOGE("collect car accesser ids failed");
+        return ret;
+    }
+    std::set<int64_t> carAccesseeIds;
+    ret = CollectCarDeviceIds(store, SELECT_ACCESSEE_TABLE, ACCESSEE_ID, ACCESSEE_EXTRA_DATA, carAccesseeIds);
+    if (ret != DP_SUCCESS) {
+        HILOGE("collect car accessee ids failed");
+        return ret;
+    }
+    if (carAccesserIds.empty() && carAccesseeIds.empty()) {
+        HILOGI("no car device acl found, skip");
+        return DP_SUCCESS;
+    }
+    std::shared_ptr<ResultSet> resultSet = store.QuerySql(SELECT_ACCESS_CONTROL_TABLE,
+        std::vector<ValueObject> {});
+    if (resultSet == nullptr) {
+        HILOGE("resultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    std::vector<int64_t> aclIdsToDelete;
+    while (resultSet->GoToNextRow() == DP_SUCCESS) {
+        RowEntity rowEntity;
+        if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
+            HILOGE("GetRow failed");
+            resultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        int64_t accesserId = rowEntity.Get(ACCESSER_ID);
+        int64_t accesseeId = rowEntity.Get(ACCESSEE_ID);
+        if (carAccesserIds.count(accesserId) > 0 || carAccesseeIds.count(accesseeId) > 0) {
+            aclIdsToDelete.push_back(rowEntity.Get(ACCESS_CONTROL_ID));
+        }
+    }
+    resultSet->Close();
+    for (int64_t aclId : aclIdsToDelete) {
+        int32_t deleteRows = 0;
+        int32_t deleteRet = store.Delete(deleteRows, ACCESS_CONTROL_TABLE, ACCESSCONTROLID_EQUAL_CONDITION,
+            std::vector<ValueObject> { ValueObject(aclId) });
+        if (deleteRet != NativeRdb::E_OK) {
+            HILOGE("delete car device acl failed, ret : %{public}d", deleteRet);
+            return DP_RDBADAPTER_DELETE_FAIL;
+        }
+    }
+    HILOGI("delete car device acl finished, count : %{public}zu, car accesser : %{public}zu, car accessee : "
+        "%{public}zu", aclIdsToDelete.size(), carAccesserIds.size(), carAccesseeIds.size());
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::CollectCarDeviceIds(RdbStore &store, const std::string& selectSql, const std::string& idColumn,
+    const std::string& extraDataColumn, std::set<int64_t> &carDeviceIds)
+{
+    std::shared_ptr<ResultSet> resultSet = store.QuerySql(selectSql, std::vector<ValueObject> {});
+    if (resultSet == nullptr) {
+        HILOGE("resultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    while (resultSet->GoToNextRow() == DP_SUCCESS) {
+        RowEntity rowEntity;
+        if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
+            HILOGE("GetRow failed");
+            resultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        std::string extraData = rowEntity.Get(extraDataColumn);
+        if (!IsCarDeviceExtraData(extraData)) {
+            continue;
+        }
+        carDeviceIds.insert(rowEntity.Get(idColumn));
+    }
+    resultSet->Close();
+    return DP_SUCCESS;
+}
+
+bool OpenCallback::IsCarDeviceExtraData(const std::string& extraData)
+{
+    if (extraData.empty()) {
+        return false;
+    }
+    cJSON* json = cJSON_Parse(extraData.c_str());
+    if (json == nullptr || !cJSON_IsObject(json)) {
+        if (json != nullptr) {
+            cJSON_Delete(json);
+        }
+        return false;
+    }
+    cJSON* deviceTypeItem = cJSON_GetObjectItemCaseSensitive(json, ACL_DEVICE_TYPE_KEY);
+    bool isCar = false;
+    if (deviceTypeItem != nullptr && !cJSON_IsInvalid(deviceTypeItem)) {
+        if (cJSON_IsNumber(deviceTypeItem)) {
+            isCar = static_cast<int32_t>(deviceTypeItem->valuedouble) == ACL_DEVICE_TYPE_CAR;
+        } else if (cJSON_IsString(deviceTypeItem) && deviceTypeItem->valuestring != nullptr) {
+            isCar = std::atoi(deviceTypeItem->valuestring) == ACL_DEVICE_TYPE_CAR;
+        }
+    }
+    cJSON_Delete(json);
+    return isCar;
+}
+
+int32_t OpenCallback::DeleteOrphanAccesserAccessee(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    if (store.ExecuteSql(DELETE_ORPHAN_ACCESSER_SQL) != NativeRdb::E_OK) {
+        HILOGE("delete orphan accesser failed");
+        return DP_RDBADAPTER_DELETE_FAIL;
+    }
+    if (store.ExecuteSql(DELETE_ORPHAN_ACCESSEE_SQL) != NativeRdb::E_OK) {
+        HILOGE("delete orphan accessee failed");
+        return DP_RDBADAPTER_DELETE_FAIL;
     }
     return DP_SUCCESS;
 }

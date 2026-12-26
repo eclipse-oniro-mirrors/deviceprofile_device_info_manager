@@ -418,6 +418,10 @@ const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID =
     "ALTER TABLE access_control_table ADD COLUMN serviceId TEXT DEFAULT ''";
 const std::string DELETE_ORPHAN_ACCESS_CONTROL_SQL =
     "DELETE FROM access_control_table WHERE trustDeviceId NOT IN (SELECT deviceId FROM trust_device_table)";
+const std::string DELETE_ORPHAN_ACCESSER_SQL =
+    "DELETE FROM accesser_table WHERE accesserId NOT IN (SELECT accesserId FROM access_control_table)";
+const std::string DELETE_ORPHAN_ACCESSEE_SQL =
+    "DELETE FROM accessee_table WHERE accesseeId NOT IN (SELECT accesseeId FROM access_control_table)";
 const std::string ALTER_TABLE_ACER_ADD_COLUMN_ACER_DEVICE_NAME =
     "ALTER TABLE accesser_table ADD COLUMN accesserDeviceName TEXT DEFAULT ''";
 const std::string ALTER_TABLE_ACER_ADD_COLUMN_ACER_SERVICE_NAME =
