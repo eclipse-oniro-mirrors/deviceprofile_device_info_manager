@@ -252,6 +252,46 @@ void AccessControlProfile::SetServiceId(const std::string& serviceId)
     serviceId_ = serviceId;
 }
 
+int32_t AccessControlProfile::GetAccesserSessionKeyId() const
+{
+    return accesserSessionKeyId_;
+}
+
+void AccessControlProfile::SetAccesserSessionKeyId(int32_t sessionKeyId)
+{
+    accesserSessionKeyId_ = sessionKeyId;
+}
+
+int64_t AccessControlProfile::GetAccesserSKTimeStamp() const
+{
+    return accesserSKTimeStamp_;
+}
+
+void AccessControlProfile::SetAccesserSKTimeStamp(int64_t timeStamp)
+{
+    accesserSKTimeStamp_ = timeStamp;
+}
+
+int32_t AccessControlProfile::GetAccesseeSessionKeyId() const
+{
+    return accesseeSessionKeyId_;
+}
+
+void AccessControlProfile::SetAccesseeSessionKeyId(int32_t sessionKeyId)
+{
+    accesseeSessionKeyId_ = sessionKeyId;
+}
+
+int64_t AccessControlProfile::GetAccesseeSKTimeStamp() const
+{
+    return accesseeSKTimeStamp_;
+}
+
+void AccessControlProfile::SetAccesseeSKTimeStamp(int64_t timeStamp)
+{
+    accesseeSKTimeStamp_ = timeStamp;
+}
+
 bool AccessControlProfile::Marshalling(MessageParcel& parcel) const
 {
     WRITE_HELPER_RET(parcel, Int64, accessControlId_, false);
@@ -324,6 +364,8 @@ std::string AccessControlProfile::dump() const
     cJSON_AddStringToObject(json, BENEFIT_BUSINESS.c_str(), benefitBusiness_.c_str());
     cJSON_AddStringToObject(json, TARGET_SERVICE_ID.c_str(), targetServiceId_.c_str());
     cJSON_AddStringToObject(json, SERVICE_ID.c_str(), serviceId_.c_str());
+    cJSON_AddNumberToObject(json, ACL_ACCESSER_SESSION_KEY_ID.c_str(), accesserSessionKeyId_);
+    cJSON_AddNumberToObject(json, ACL_ACCESSEE_SESSION_KEY_ID.c_str(), accesseeSessionKeyId_);
     char* jsonChars = cJSON_PrintUnformatted(json);
     if (jsonChars == NULL) {
         cJSON_Delete(json);

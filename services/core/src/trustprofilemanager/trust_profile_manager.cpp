@@ -1207,8 +1207,7 @@ int32_t TrustProfileManager::PutAccesserProfile(const AccessControlProfile& prof
         ValueObject(static_cast<int32_t>(accesser.GetAccesserBindLevel())),
         ValueObject(accesser.GetAccesserDeviceName()), ValueObject(accesser.GetAccesserServiceName()),
         ValueObject(accesser.GetAccesserCredentialIdStr()),
-        ValueObject(static_cast<int32_t>(accesser.GetAccesserStatus())),
-        ValueObject(accesser.GetAccesserSessionKeyId())});
+        ValueObject(static_cast<int32_t>(accesser.GetAccesserStatus()))});
     if (resultSet == nullptr) {
         HILOGE("resultSet is nullptr");
         return DP_GET_RESULTSET_FAIL;
@@ -1250,8 +1249,7 @@ int32_t TrustProfileManager::PutAccesseeProfile(const AccessControlProfile& prof
         ValueObject(static_cast<int32_t>(accessee.GetAccesseeBindLevel())),
         ValueObject(accessee.GetAccesseeDeviceName()), ValueObject(accessee.GetAccesseeServiceName()),
         ValueObject(accessee.GetAccesseeCredentialIdStr()),
-        ValueObject(static_cast<int32_t>(accessee.GetAccesseeStatus())),
-        ValueObject(accessee.GetAccesseeSessionKeyId())});
+        ValueObject(static_cast<int32_t>(accessee.GetAccesseeStatus()))});
     if (resultSet == nullptr) {
         HILOGE("resultSet is nullptr");
         return DP_GET_RESULTSET_FAIL;
@@ -1317,8 +1315,7 @@ int32_t TrustProfileManager::SetAccesserId(AccessControlProfile& profile)
         ValueObject(static_cast<int32_t>(accesser.GetAccesserBindLevel())),
         ValueObject(accesser.GetAccesserDeviceName()), ValueObject(accesser.GetAccesserServiceName()),
         ValueObject(accesser.GetAccesserCredentialIdStr()),
-        ValueObject(static_cast<int32_t>(accesser.GetAccesserStatus())),
-        ValueObject(accesser.GetAccesserSessionKeyId())});
+        ValueObject(static_cast<int32_t>(accesser.GetAccesserStatus()))});
     if (resultSet == nullptr) {
         HILOGE("resultSet is nullptr");
         return DP_GET_RESULTSET_FAIL;
@@ -1367,8 +1364,7 @@ int32_t TrustProfileManager::SetAccesseeId(AccessControlProfile& profile)
         ValueObject(static_cast<int32_t>(accessee.GetAccesseeBindLevel())),
         ValueObject(accessee.GetAccesseeDeviceName()), ValueObject(accessee.GetAccesseeServiceName()),
         ValueObject(accessee.GetAccesseeCredentialIdStr()),
-        ValueObject(static_cast<int32_t>(accessee.GetAccesseeStatus())),
-        ValueObject(accessee.GetAccesseeSessionKeyId())});
+        ValueObject(static_cast<int32_t>(accessee.GetAccesseeStatus()))});
     if (resultSet == nullptr) {
         HILOGE("resultSet is nullptr");
         return DP_GET_RESULTSET_FAIL;
@@ -1971,7 +1967,9 @@ int32_t TrustProfileManager::IsAclExists(const AccessControlProfile &profile)
         ValueObject(static_cast<int32_t>(profile.GetAuthenticationType())),
         ValueObject(static_cast<int32_t>(profile.GetDeviceIdType())),
         ValueObject(profile.GetDeviceIdHash()), ValueObject(profile.GetValidPeriod()),
-        ValueObject(profile.GetLastAuthTime()), ValueObject(static_cast<int32_t>(profile.GetBindLevel()))});
+        ValueObject(profile.GetLastAuthTime()), ValueObject(static_cast<int32_t>(profile.GetBindLevel())),
+        ValueObject(profile.GetAccesser().GetAccesserSessionKeyId()),
+        ValueObject(profile.GetAccessee().GetAccesseeSessionKeyId())});
     if (resultSet == nullptr) {
         HILOGE("resultSet is nullptr");
         return DP_GET_RESULTSET_FAIL;

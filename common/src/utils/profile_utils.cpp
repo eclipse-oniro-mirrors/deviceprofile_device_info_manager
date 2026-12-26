@@ -36,6 +36,9 @@ using namespace OHOS::DistributedHardware;
 
 namespace {
     constexpr char TAG[] = "ProfileUtils";
+    // Neutral values written to the session key columns of a shared accesser/accessee row.
+    constexpr int32_t SUBJECT_ROW_SESSION_KEY_ID = -1;
+    constexpr int64_t SUBJECT_ROW_SK_TIMESTAMP = 0;
     const std::unordered_set<std::string> NEED_ADD_OH_SUFFIX_DEV_PROFILES { OS_TYPE, OS_VERSION };
     const std::unordered_set<std::string> NEED_ADD_OH_SUFFIX_SVR_NAMES { "DistributeModemService",
         "multiScreenAssistantService", "appInfo" };
@@ -395,6 +398,13 @@ int32_t ProfileUtils::AccessControlProfileToEntries(const AccessControlProfile& 
     values.PutString(BENEFIT_BUSINESS, profile.GetBenefitBusiness());
     values.PutString(TARGET_SERVICE_ID, profile.GetTargetServiceId());
     values.PutString(SERVICE_ID, profile.GetServiceId());
+    // The session key belongs to the relationship, not to the subject, so both session key
+    // references are stored on the ACL row. One accesser/accessee row then serves every
+    // relationship of that subject.
+    values.PutInt(ACL_ACCESSER_SESSION_KEY_ID, profile.GetAccesser().GetAccesserSessionKeyId());
+    values.PutLong(ACL_ACCESSER_SK_TIMESTAMP, profile.GetAccesser().GetAccesserSKTimeStamp());
+    values.PutInt(ACL_ACCESSEE_SESSION_KEY_ID, profile.GetAccessee().GetAccesseeSessionKeyId());
+    values.PutLong(ACL_ACCESSEE_SK_TIMESTAMP, profile.GetAccessee().GetAccesseeSKTimeStamp());
     return DP_SUCCESS;
 }
 
@@ -414,8 +424,10 @@ int32_t ProfileUtils::AccesserToEntries(const AccessControlProfile& aclProfile, 
     values.PutInt(ACCESSER_CREDENTIAL_ID, accesser.GetAccesserCredentialId());
     values.PutString(ACCESSER_CREDENTIAL_ID_STR, accesser.GetAccesserCredentialIdStr());
     values.PutInt(ACCESSER_STATUS, accesser.GetAccesserStatus());
-    values.PutInt(ACCESSER_SESSION_KEY_ID, accesser.GetAccesserSessionKeyId());
-    values.PutLong(ACCESSER_SESSION_KEY_TIMESTAMP, accesser.GetAccesserSKTimeStamp());
+    // Neutral values: the session key reference is stored on the ACL row, and this row is
+    // shared by every relationship of the subject.
+    values.PutInt(ACCESSER_SESSION_KEY_ID, SUBJECT_ROW_SESSION_KEY_ID);
+    values.PutLong(ACCESSER_SESSION_KEY_TIMESTAMP, SUBJECT_ROW_SK_TIMESTAMP);
     values.PutString(ACCESSER_EXTRA_DATA, accesser.GetAccesserExtraData());
     return DP_SUCCESS;
 }
@@ -436,8 +448,8 @@ int32_t ProfileUtils::AccesseeToEntries(const AccessControlProfile& aclProfile, 
     values.PutInt(ACCESSEE_CREDENTIAL_ID, accessee.GetAccesseeCredentialId());
     values.PutString(ACCESSEE_CREDENTIAL_ID_STR, accessee.GetAccesseeCredentialIdStr());
     values.PutInt(ACCESSEE_STATUS, accessee.GetAccesseeStatus());
-    values.PutInt(ACCESSEE_SESSION_KEY_ID, accessee.GetAccesseeSessionKeyId());
-    values.PutLong(ACCESSEE_SESSION_KEY_TIMESTAMP, accessee.GetAccesseeSKTimeStamp());
+    values.PutInt(ACCESSEE_SESSION_KEY_ID, SUBJECT_ROW_SESSION_KEY_ID);
+    values.PutLong(ACCESSEE_SESSION_KEY_TIMESTAMP, SUBJECT_ROW_SK_TIMESTAMP);
     values.PutString(ACCESSEE_EXTRA_DATA, accessee.GetAccesseeExtraData());
     return DP_SUCCESS;
 }
@@ -1124,6 +1136,12 @@ int32_t ProfileUtils::ConvertToAccessControlProfiles(std::shared_ptr<ResultSet> 
     }
     AccessControlProfile accessControlProfile;
     ConvertToAccessControlProfile(resultSet, accessControlProfile);
+    // The session key references come from the ACL row; re-attach them to the subject objects
+    // so that callers keep reading them through the accesser/accessee of the profile.
+    accesser.SetAccesserSessionKeyId(accessControlProfile.GetAccesserSessionKeyId());
+    accesser.SetAccesserSKTimeStamp(accessControlProfile.GetAccesserSKTimeStamp());
+    accessee.SetAccesseeSessionKeyId(accessControlProfile.GetAccesseeSessionKeyId());
+    accessee.SetAccesseeSKTimeStamp(accessControlProfile.GetAccesseeSKTimeStamp());
 
     accessControlProfile.SetAccesser(accesser);
     accessControlProfile.SetAccessee(accessee);
@@ -1300,6 +1318,12 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     accessControlProfile.SetBenefitBusiness(benefitBusiness);
     accessControlProfile.SetTargetServiceId(targetServiceId);
     accessControlProfile.SetServiceId(serviceId);
+    // Session key references are stored on the ACL row and are re-attached to the subject
+    // objects when the profile is assembled (see ConvertToAccessControlProfiles).
+    accessControlProfile.SetAccesserSessionKeyId(rowEntity.Get(ACL_ACCESSER_SESSION_KEY_ID));
+    accessControlProfile.SetAccesserSKTimeStamp(rowEntity.Get(ACL_ACCESSER_SK_TIMESTAMP));
+    accessControlProfile.SetAccesseeSessionKeyId(rowEntity.Get(ACL_ACCESSEE_SESSION_KEY_ID));
+    accessControlProfile.SetAccesseeSKTimeStamp(rowEntity.Get(ACL_ACCESSEE_SK_TIMESTAMP));
     return DP_SUCCESS;
 }
 

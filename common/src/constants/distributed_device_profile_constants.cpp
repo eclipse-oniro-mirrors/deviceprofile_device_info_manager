@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2024-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -114,6 +114,10 @@ const std::string BIZ = "biz";
 const std::string BENEFIT_BUSINESS = "benefitBusiness";
 const std::string TARGET_SERVICE_ID = "targetServiceId";
 const std::string SERVICE_ID = "serviceId";
+const std::string ACL_ACCESSER_SESSION_KEY_ID = "accesserSessionKeyId";
+const std::string ACL_ACCESSER_SK_TIMESTAMP = "accesserSKTimeStamp";
+const std::string ACL_ACCESSEE_SESSION_KEY_ID = "accesseeSessionKeyId";
+const std::string ACL_ACCESSEE_SK_TIMESTAMP = "accesseeSKTimeStamp";
 /* Accesser Attribute */
 const std::string ACCESSER_DEVICE_ID = "accesserDeviceId";
 const std::string ACCESSER_USER_ID = "accesserUserId";
@@ -312,7 +316,11 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_SQL = "CREATE TABLE IF NOT EXISTS 
     biz                TEXT,\
     benefitBusiness    TEXT,\
     targetServiceId    TEXT,\
-    serviceId          TEXT);";
+    serviceId          TEXT,\
+    accesserSessionKeyId INTEGER,\
+    accesserSKTimeStamp INTEGER,\
+    accesseeSessionKeyId INTEGER,\
+    accesseeSKTimeStamp INTEGER);";
 const std::string CREATE_ACCESSER_TABLE_SQL = "CREATE TABLE IF NOT EXISTS accesser_table\
 (\
     accesserId               INTEGER PRIMARY KEY,\
@@ -371,8 +379,41 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL =
     lastAuthTime,\
     bindLevel,\
     biz,\
-    targetServiceId);";
+    targetServiceId,\
+    accesserSessionKeyId,\
+    accesseeSessionKeyId);";
 const std::string CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL =
+"CREATE UNIQUE INDEX if not exists unique_accesser_table ON accesser_table \
+(\
+    accesserDeviceId,\
+    accesserUserId,\
+    accesserAccountId,\
+    accesserTokenId,\
+    accesserBundleName,\
+    accesserHapSignature,\
+    accesserBindLevel,\
+    accesserDeviceName,\
+    accesserServiceName,\
+    accesserCredentialIdStr,\
+    accesserStatus);";
+const std::string CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL =
+"CREATE UNIQUE INDEX if not exists unique_accessee_table ON accessee_table \
+(\
+    accesseeDeviceId,\
+    accesseeUserId,\
+    accesseeAccountId,\
+    accesseeTokenId,\
+    accesseeBundleName,\
+    accesseeHapSignature,\
+    accesseeBindLevel,\
+    accesseeDeviceName,\
+    accesseeServiceName,\
+    accesseeCredentialIdStr,\
+    accesseeStatus);";
+// Legacy index definitions up to RDB_VERSION_5_1_2. The session key id was part of the
+// accesser/accessee identity, so one subject had one row per session key. They are only used
+// by the 1->2 and 2->3 upgrade steps, whose data still has that shape.
+const std::string CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL_V3 =
 "CREATE UNIQUE INDEX if not exists unique_accesser_table ON accesser_table \
 (\
     accesserDeviceId,\
@@ -387,7 +428,7 @@ const std::string CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL =
     accesserCredentialIdStr,\
     accesserStatus,\
     accesserSessionKeyId);";
-const std::string CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL =
+const std::string CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL_V3 =
 "CREATE UNIQUE INDEX if not exists unique_accessee_table ON accessee_table \
 (\
     accesseeDeviceId,\
@@ -402,6 +443,8 @@ const std::string CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL =
     accesseeCredentialIdStr,\
     accesseeStatus,\
     accesseeSessionKeyId);";
+const std::string DROP_OLD_UNIQUE_INDEX_ON_ACER_IF_EXISTS = "DROP INDEX IF EXISTS unique_accesser_table";
+const std::string DROP_OLD_UNIQUE_INDEX_ON_ACEE_IF_EXISTS = "DROP INDEX IF EXISTS unique_accessee_table";
 const std::string PRAGMA_ACCESSEE_TABLE = "PRAGMA table_info(accessee_table)";
 const std::string DROP_OLD_UNIQUE_INDEX_ON_ACER = "DROP INDEX unique_accesser_table";
 const std::string DROP_OLD_UNIQUE_INDEX_ON_ACEE = "DROP INDEX unique_accessee_table";
@@ -416,6 +459,14 @@ const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID =
     "ALTER TABLE access_control_table ADD COLUMN targetServiceId TEXT DEFAULT ''";
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID =
     "ALTER TABLE access_control_table ADD COLUMN serviceId TEXT DEFAULT ''";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID =
+    "ALTER TABLE access_control_table ADD COLUMN accesserSessionKeyId INTEGER DEFAULT -1";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SK_TIMESTAMP =
+    "ALTER TABLE access_control_table ADD COLUMN accesserSKTimeStamp INTEGER DEFAULT 0";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSEE_SESSION_KEY_ID =
+    "ALTER TABLE access_control_table ADD COLUMN accesseeSessionKeyId INTEGER DEFAULT -1";
+const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSEE_SK_TIMESTAMP =
+    "ALTER TABLE access_control_table ADD COLUMN accesseeSKTimeStamp INTEGER DEFAULT 0";
 const std::string DELETE_ORPHAN_ACCESS_CONTROL_SQL =
     "DELETE FROM access_control_table WHERE trustDeviceId NOT IN (SELECT deviceId FROM trust_device_table)";
 const std::string DELETE_ORPHAN_ACCESSER_SQL =
@@ -523,17 +574,18 @@ const std::string SELECT_ACCESSEE_TABLE_WHERE_SESSIONKEYID =
 const std::string SELECT_ACCESS_CONTROL_TABLE_WHERE_ALL_EXCEPT_STATUS =
     "SELECT * FROM access_control_table WHERE accesserId = ? and accesseeId = ? and trustDeviceId = ? and \
     sessionKey = ? and bindType = ? and authenticationType = ? and deviceIdType = ? and deviceIdHash = ? \
-    and validPeriod = ? and lastAuthTime = ? and bindLevel = ? ";
+    and validPeriod = ? and lastAuthTime = ? and bindLevel = ? \
+    and accesserSessionKeyId = ? and accesseeSessionKeyId = ? ";
+// The session key id now lives on the ACL row, so a subject is looked up without it and one
+// subject has exactly one accesser/accessee row.
 const std::string SELECT_ACCESSER_TABLE_WHERE_ALL =
     "SELECT * FROM accesser_table WHERE accesserDeviceId = ? and accesserUserId = ? and accesserAccountId = ? and \
     accesserTokenId = ? and accesserBundleName = ? and accesserHapSignature = ? and accesserBindLevel = ? and \
-    accesserDeviceName = ? and accesserServiceName = ? and accesserCredentialIdStr = ? and accesserStatus = ? and \
-    accesserSessionKeyId = ? ";
+    accesserDeviceName = ? and accesserServiceName = ? and accesserCredentialIdStr = ? and accesserStatus = ? ";
 const std::string SELECT_ACCESSEE_TABLE_WHERE_ALL =
     "SELECT * FROM accessee_table WHERE accesseeDeviceId = ? and accesseeUserId = ? and accesseeAccountId = ? and \
     accesseeTokenId = ? and accesseeBundleName = ? and accesseeHapSignature = ? and accesseeBindLevel = ? and \
-    accesseeDeviceName = ? and accesseeServiceName = ? and accesseeCredentialIdStr = ? and accesseeStatus = ? and \
-    accesseeSessionKeyId = ? ";
+    accesseeDeviceName = ? and accesseeServiceName = ? and accesseeCredentialIdStr = ? and accesseeStatus = ? ";
 const std::string SELECT_ACCESSER_TABLE_WHERE_ACCESSERDEVICEID_AND_ACCESSERUSERID =
     "SELECT * FROM accesser_table WHERE accesserDeviceId = ? and accesserUserId = ? ";
 const std::string SELECT_ACCESSEE_TABLE_WHERE_ACCESSEEDEVICEID_AND_ACCESSEEUSERID =

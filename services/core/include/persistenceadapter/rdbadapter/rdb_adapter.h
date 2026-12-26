@@ -65,8 +65,9 @@ public:
     int32_t AddAcerColumnTwoToThree(RdbStore& store);
     int32_t AddAceeColumnTwoToThree(RdbStore& store);
     int32_t AddAclColumnThreeToFour(RdbStore& store);
+    int32_t LiftSessionKeyToAcl(RdbStore& store);
+    int32_t RebuildIndexThreeToFour(RdbStore& store);
     int32_t DropAndRebuildIndex(RdbStore& store);
-    int32_t DropAndRebuildAclIndex(RdbStore& store);
     int32_t DeleteCarDeviceAcl(RdbStore& store);
     int32_t DeleteOrphanAccesserAccessee(RdbStore& store);
     int32_t BackfillServiceIdColumn(RdbStore& store);

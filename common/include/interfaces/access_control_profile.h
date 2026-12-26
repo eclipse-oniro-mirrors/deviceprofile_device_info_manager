@@ -71,6 +71,19 @@ public:
     void SetTargetServiceId(const std::string& targetServiceId);
     std::string GetServiceId() const;
     void SetServiceId(const std::string& serviceId);
+    /**
+     * @brief Session key references stored on the ACL row itself. They mirror the values carried
+     * by the accesser/accessee of this profile and are not marshalled; the IPC form keeps them
+     * on the accesser/accessee objects.
+     */
+    int32_t GetAccesserSessionKeyId() const;
+    void SetAccesserSessionKeyId(int32_t sessionKeyId);
+    int64_t GetAccesserSKTimeStamp() const;
+    void SetAccesserSKTimeStamp(int64_t timeStamp);
+    int32_t GetAccesseeSessionKeyId() const;
+    void SetAccesseeSessionKeyId(int32_t sessionKeyId);
+    int64_t GetAccesseeSKTimeStamp() const;
+    void SetAccesseeSKTimeStamp(int64_t timeStamp);
     bool Marshalling(MessageParcel& parcel) const override;
     bool UnMarshalling(MessageParcel& parcel) override;
     std::string dump() const override;
@@ -94,6 +107,10 @@ private:
     std::string benefitBusiness_;
     std::string targetServiceId_;
     std::string serviceId_;
+    int32_t accesserSessionKeyId_{-1};
+    int64_t accesserSKTimeStamp_{0};
+    int32_t accesseeSessionKeyId_{-1};
+    int64_t accesseeSKTimeStamp_{0};
     Accesser accesser_;
     Accessee accessee_;
 };

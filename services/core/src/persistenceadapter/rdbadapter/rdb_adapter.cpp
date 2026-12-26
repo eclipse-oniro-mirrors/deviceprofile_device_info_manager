@@ -16,7 +16,10 @@
 #include <mutex>
 #include <chrono>
 #include <unistd.h>
+#include <map>
 #include <set>
+#include <tuple>
+#include <vector>
 #include "rdb_adapter.h"
 #include "rdb_errno.h"
 #include "cJSON.h"
@@ -48,6 +51,7 @@ namespace {
     }
     constexpr char TAG[] = "rdbAdapter";
     constexpr char ACL_COLUMN_TYPE_TEXT[] = "TEXT";
+    constexpr char ACL_COLUMN_TYPE_INTEGER[] = "INTEGER";
     // Key written by device_manager into accesser/accessee extraData; value is the device type.
     constexpr char ACL_DEVICE_TYPE_KEY[] = "deviceType";
     // DmDeviceType::DEVICE_TYPE_CAR = 0x83 in device_manager.
@@ -613,9 +617,21 @@ int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
         HILOGE("DeleteOrphanAccesserAccessee failed");
         return ret;
     }
-    ret = DropAndRebuildAclIndex(store);
+    // The session key reference moves from the accesser/accessee row to the ACL row, and the
+    // accesser/accessee rows that only differed by session key are merged into one subject row.
+    ret = LiftSessionKeyToAcl(store);
     if (ret != DP_SUCCESS) {
-        HILOGE("DropAndRebuildAclIndex failed");
+        HILOGE("LiftSessionKeyToAcl failed");
+        return ret;
+    }
+    ret = DeleteOrphanAccesserAccessee(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("DeleteOrphanAccesserAccessee after lift failed");
+        return ret;
+    }
+    ret = RebuildIndexThreeToFour(store);
+    if (ret != DP_SUCCESS) {
+        HILOGE("RebuildIndexThreeToFour failed");
         return ret;
     }
     ret = BackfillServiceIdColumn(store);
@@ -628,6 +644,225 @@ int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
         HILOGE("DeleteOrphanAcl failed");
         return ret;
     }
+    return DP_SUCCESS;
+}
+
+int32_t OpenCallback::RebuildIndexThreeToFour(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL) != NativeRdb::E_OK) {
+        HILOGE("delete old unique index to acl table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    if (store.ExecuteSql(CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+        HILOGE("create new unique index to acl table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    // The accesser/accessee indexes are rebuilt without the session key id: one subject row.
+    if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACER_IF_EXISTS) != NativeRdb::E_OK) {
+        HILOGE("delete old unique index to acer table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACEE_IF_EXISTS) != NativeRdb::E_OK) {
+        HILOGE("delete old unique index to acee table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    if (store.ExecuteSql(CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+        HILOGE("create new unique index to acer table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    if (store.ExecuteSql(CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+        HILOGE("create new unique index to acee table failed");
+        return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    return DP_SUCCESS;
+}
+
+namespace {
+struct SubjectRowKey {
+    std::string deviceId;
+    int32_t userId = 0;
+    std::string accountId;
+    int64_t tokenId = 0;
+    std::string bundleName;
+    std::string hapSignature;
+    uint32_t bindLevel = 0;
+    std::string deviceName;
+    std::string serviceName;
+    std::string credentialIdStr;
+    int32_t status = 0;
+    bool operator<(const SubjectRowKey &other) const
+    {
+        auto tuple = [](const SubjectRowKey &k) {
+            return std::tie(k.deviceId, k.userId, k.accountId, k.tokenId, k.bundleName, k.hapSignature, k.bindLevel,
+                k.deviceName, k.serviceName, k.credentialIdStr, k.status);
+        };
+        return tuple(*this) < tuple(other);
+    }
+};
+
+struct SubjectSessionKey {
+    int32_t sessionKeyId = -1;
+    int64_t skTimeStamp = 0;
+};
+
+int32_t CollectSubjectRows(RdbStore &store, const std::string &table, const std::string &idColumn,
+    const std::string &deviceColumn, const std::string &userColumn, const std::string &accountColumn,
+    const std::string &tokenColumn, const std::string &bundleColumn, const std::string &signatureColumn,
+    const std::string &bindLevelColumn, const std::string &deviceNameColumn, const std::string &serviceNameColumn,
+    const std::string &credentialStrColumn, const std::string &statusColumn, const std::string &sessionKeyColumn,
+    const std::string &timeStampColumn, std::map<int64_t, SubjectSessionKey> &sessionKeyById,
+    std::map<SubjectRowKey, std::vector<int64_t>> &rowsBySubject)
+{
+    std::string sql = "SELECT * FROM " + table;
+    std::shared_ptr<ResultSet> resultSet = store.QuerySql(sql, std::vector<ValueObject> {});
+    if (resultSet == nullptr) {
+        HILOGE("resultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    while (resultSet->GoToNextRow() == DP_SUCCESS) {
+        RowEntity rowEntity;
+        if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
+            HILOGE("GetRow failed");
+            resultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        int64_t rowId = rowEntity.Get(idColumn);
+        SubjectSessionKey sessionKey;
+        int32_t sessionKeyId = rowEntity.Get(sessionKeyColumn);
+        int64_t skTimeStamp = rowEntity.Get(timeStampColumn);
+        sessionKey.sessionKeyId = sessionKeyId;
+        sessionKey.skTimeStamp = skTimeStamp;
+        sessionKeyById[rowId] = sessionKey;
+        SubjectRowKey key;
+        // RowEntity::Get yields a ValueObject; assign through a named value so the conversion
+        // to the column type is unambiguous.
+        std::string deviceId = rowEntity.Get(deviceColumn);
+        int32_t userId = rowEntity.Get(userColumn);
+        std::string accountId = rowEntity.Get(accountColumn);
+        int64_t tokenId = rowEntity.Get(tokenColumn);
+        std::string bundleName = rowEntity.Get(bundleColumn);
+        std::string hapSignature = rowEntity.Get(signatureColumn);
+        int32_t bindLevel = rowEntity.Get(bindLevelColumn);
+        std::string deviceName = rowEntity.Get(deviceNameColumn);
+        std::string serviceName = rowEntity.Get(serviceNameColumn);
+        std::string credentialIdStr = rowEntity.Get(credentialStrColumn);
+        int32_t status = rowEntity.Get(statusColumn);
+        key.deviceId = deviceId;
+        key.userId = userId;
+        key.accountId = accountId;
+        key.tokenId = tokenId;
+        key.bundleName = bundleName;
+        key.hapSignature = hapSignature;
+        key.bindLevel = static_cast<uint32_t>(bindLevel);
+        key.deviceName = deviceName;
+        key.serviceName = serviceName;
+        key.credentialIdStr = credentialIdStr;
+        key.status = status;
+        rowsBySubject[key].push_back(rowId);
+    }
+    resultSet->Close();
+    return DP_SUCCESS;
+}
+
+// Every row of a subject is re-pointed to the canonical (smallest) row id of that subject.
+void BuildCanonicalMap(const std::map<SubjectRowKey, std::vector<int64_t>> &rowsBySubject,
+    std::map<int64_t, int64_t> &canonicalById)
+{
+    for (const auto &entry : rowsBySubject) {
+        int64_t canonical = entry.second.front();
+        for (int64_t id : entry.second) {
+            if (id < canonical) {
+                canonical = id;
+            }
+        }
+        for (int64_t id : entry.second) {
+            canonicalById[id] = canonical;
+        }
+    }
+}
+} // namespace
+
+int32_t OpenCallback::LiftSessionKeyToAcl(RdbStore &store)
+{
+    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    std::map<int64_t, SubjectSessionKey> accesserKeyById;
+    std::map<SubjectRowKey, std::vector<int64_t>> accesserRows;
+    int32_t ret = CollectSubjectRows(store, ACCESSER_TABLE, ACCESSER_ID, ACCESSER_DEVICE_ID, ACCESSER_USER_ID,
+        ACCESSER_ACCOUNT_ID, ACCESSER_TOKEN_ID, ACCESSER_BUNDLE_NAME, ACCESSER_HAP_SIGNATURE, ACCESSER_BIND_LEVEL,
+        ACCESSER_DEVICE_NAME, ACCESSER_SERVICE_NAME, ACCESSER_CREDENTIAL_ID_STR, ACCESSER_STATUS,
+        ACCESSER_SESSION_KEY_ID, ACCESSER_SESSION_KEY_TIMESTAMP, accesserKeyById, accesserRows);
+    if (ret != DP_SUCCESS) {
+        HILOGE("collect accesser rows failed");
+        return ret;
+    }
+    std::map<int64_t, SubjectSessionKey> accesseeKeyById;
+    std::map<SubjectRowKey, std::vector<int64_t>> accesseeRows;
+    ret = CollectSubjectRows(store, ACCESSEE_TABLE, ACCESSEE_ID, ACCESSEE_DEVICE_ID, ACCESSEE_USER_ID,
+        ACCESSEE_ACCOUNT_ID, ACCESSEE_TOKEN_ID, ACCESSEE_BUNDLE_NAME, ACCESSEE_HAP_SIGNATURE, ACCESSEE_BIND_LEVEL,
+        ACCESSEE_DEVICE_NAME, ACCESSEE_SERVICE_NAME, ACCESSEE_CREDENTIAL_ID_STR, ACCESSEE_STATUS,
+        ACCESSEE_SESSION_KEY_ID, ACCESSEE_SESSION_KEY_TIMESTAMP, accesseeKeyById, accesseeRows);
+    if (ret != DP_SUCCESS) {
+        HILOGE("collect accessee rows failed");
+        return ret;
+    }
+    std::map<int64_t, int64_t> canonicalAccesser;
+    BuildCanonicalMap(accesserRows, canonicalAccesser);
+    std::map<int64_t, int64_t> canonicalAccessee;
+    BuildCanonicalMap(accesseeRows, canonicalAccessee);
+
+    std::shared_ptr<ResultSet> resultSet = store.QuerySql(SELECT_ACCESS_CONTROL_TABLE,
+        std::vector<ValueObject> {});
+    if (resultSet == nullptr) {
+        HILOGE("resultSet is nullptr");
+        return DP_GET_RESULTSET_FAIL;
+    }
+    std::vector<ValuesBucket> updates;
+    std::vector<int64_t> aclIds;
+    while (resultSet->GoToNextRow() == DP_SUCCESS) {
+        RowEntity rowEntity;
+        if (resultSet->GetRow(rowEntity) != DP_SUCCESS) {
+            HILOGE("GetRow failed");
+            resultSet->Close();
+            return DP_GET_RESULTSET_FAIL;
+        }
+        int64_t accesserId = rowEntity.Get(ACCESSER_ID);
+        int64_t accesseeId = rowEntity.Get(ACCESSEE_ID);
+        SubjectSessionKey accesserKey;
+        auto accesserIt = accesserKeyById.find(accesserId);
+        if (accesserIt != accesserKeyById.end()) {
+            accesserKey = accesserIt->second;
+        }
+        SubjectSessionKey accesseeKey;
+        auto accesseeIt = accesseeKeyById.find(accesseeId);
+        if (accesseeIt != accesseeKeyById.end()) {
+            accesseeKey = accesseeIt->second;
+        }
+        int64_t newAccesserId = canonicalAccesser.count(accesserId) > 0 ? canonicalAccesser[accesserId] : accesserId;
+        int64_t newAccesseeId =
+            canonicalAccessee.count(accesseeId) > 0 ? canonicalAccessee[accesseeId] : accesseeId;
+        ValuesBucket values;
+        values.PutLong(ACCESSER_ID, newAccesserId);
+        values.PutLong(ACCESSEE_ID, newAccesseeId);
+        values.PutInt(ACL_ACCESSER_SESSION_KEY_ID, accesserKey.sessionKeyId);
+        values.PutLong(ACL_ACCESSER_SK_TIMESTAMP, accesserKey.skTimeStamp);
+        values.PutInt(ACL_ACCESSEE_SESSION_KEY_ID, accesseeKey.sessionKeyId);
+        values.PutLong(ACL_ACCESSEE_SK_TIMESTAMP, accesseeKey.skTimeStamp);
+        updates.push_back(values);
+        aclIds.push_back(rowEntity.Get(ACCESS_CONTROL_ID));
+    }
+    resultSet->Close();
+    for (size_t i = 0; i < updates.size(); ++i) {
+        int32_t changedRows = 0;
+        int32_t updateRet = store.Update(changedRows, ACCESS_CONTROL_TABLE, updates[i], ACCESSCONTROLID_EQUAL_CONDITION,
+            std::vector<ValueObject> { ValueObject(aclIds[i]) });
+        if (updateRet != NativeRdb::E_OK) {
+            HILOGE("lift session key to acl failed, ret : %{public}d", updateRet);
+            return DP_RDBADAPTER_UPDATE_FAIL;
+        }
+    }
+    HILOGI("lift session key to acl finished, acl count : %{public}zu, accesser subjects : %{public}zu, "
+        "accessee subjects : %{public}zu", updates.size(), accesserRows.size(), accesseeRows.size());
     return DP_SUCCESS;
 }
 
@@ -807,42 +1042,36 @@ int32_t OpenCallback::DeleteOrphanAccesserAccessee(RdbStore &store)
 int32_t OpenCallback::AddAclColumnThreeToFour(RdbStore &store)
 {
     std::lock_guard<std::mutex> lock(rdbStoreMtx_);
-    const std::vector<std::pair<std::string, std::string>> aclColumns = {
-        { BIZ, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ },
-        { BENEFIT_BUSINESS, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS },
-        { TARGET_SERVICE_ID, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID },
-        { SERVICE_ID, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
+    const std::vector<std::tuple<std::string, std::string, std::string>> aclColumns = {
+        { BIZ, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ },
+        { BENEFIT_BUSINESS, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS },
+        { TARGET_SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID },
+        { SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
+        { ACL_ACCESSER_SESSION_KEY_ID, ACL_COLUMN_TYPE_INTEGER,
+            ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID },
+        { ACL_ACCESSER_SK_TIMESTAMP, ACL_COLUMN_TYPE_INTEGER,
+            ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SK_TIMESTAMP },
+        { ACL_ACCESSEE_SESSION_KEY_ID, ACL_COLUMN_TYPE_INTEGER,
+            ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSEE_SESSION_KEY_ID },
+        { ACL_ACCESSEE_SK_TIMESTAMP, ACL_COLUMN_TYPE_INTEGER,
+            ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSEE_SK_TIMESTAMP },
     };
     for (const auto& column : aclColumns) {
         int32_t errCode = DP_SUCCESS;
-        bool isExistColumn = ProfileUtils::IsExistColumn(store, ACCESS_CONTROL_TABLE, column.first,
-            ACL_COLUMN_TYPE_TEXT, errCode);
+        bool isExistColumn = ProfileUtils::IsExistColumn(store, ACCESS_CONTROL_TABLE, std::get<0>(column),
+            std::get<1>(column), errCode);
         if (errCode != DP_SUCCESS) {
-            HILOGE("check column %{public}s failed, errCode : %{public}d", column.first.c_str(), errCode);
+            HILOGE("check column %{public}s failed, errCode : %{public}d", std::get<0>(column).c_str(), errCode);
             return errCode;
         }
         if (isExistColumn) {
-            HILOGI("column %{public}s already exists, skip add column", column.first.c_str());
+            HILOGI("column %{public}s already exists, skip add column", std::get<0>(column).c_str());
             continue;
         }
-        if (store.ExecuteSql(column.second) != NativeRdb::E_OK) {
-            HILOGE("add column %{public}s to acl table failed", column.first.c_str());
+        if (store.ExecuteSql(std::get<2>(column)) != NativeRdb::E_OK) {
+            HILOGE("add column %{public}s to acl table failed", std::get<0>(column).c_str());
             return DP_CREATE_TABLE_FAIL;
         }
-    }
-    return DP_SUCCESS;
-}
-
-int32_t OpenCallback::DropAndRebuildAclIndex(RdbStore &store)
-{
-    std::lock_guard<std::mutex> lock(rdbStoreMtx_);
-    if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL) != NativeRdb::E_OK) {
-        HILOGE("delete old unique index to acl table failed");
-        return DP_CREATE_UNIQUE_INDEX_FAIL;
-    }
-    if (store.ExecuteSql(CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
-        HILOGE("create new unique index to acl table failed");
-        return DP_CREATE_UNIQUE_INDEX_FAIL;
     }
     return DP_SUCCESS;
 }
@@ -940,11 +1169,13 @@ int32_t OpenCallback::DropAndRebuildIndex(RdbStore& store)
         HILOGE("delete old unique index to acee table failed");
         return DP_CREATE_TABLE_FAIL;
     }
-    if (store.ExecuteSql(CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+    // Data at this stage still has one accesser/accessee row per session key, so the legacy
+    // index definitions (which include the session key id) must be kept until the 3->4 step.
+    if (store.ExecuteSql(CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL_V3) != NativeRdb::E_OK) {
         HILOGE("create new unique index to acer table failed");
         return DP_CREATE_TABLE_FAIL;
     }
-    if (store.ExecuteSql(CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
+    if (store.ExecuteSql(CREATE_ACCESSEE_TABLE_UNIQUE_INDEX_SQL_V3) != NativeRdb::E_OK) {
         HILOGE("create new unique index to acee table failed");
         return DP_CREATE_TABLE_FAIL;
     }
