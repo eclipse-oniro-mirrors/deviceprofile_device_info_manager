@@ -37,8 +37,6 @@ public:
     void SetAccesserId(int64_t accesserId);
     int64_t GetAccesseeId() const;
     void SetAccesseeId(int64_t accesseeId);
-    std::string GetSessionKey() const;
-    void SetSessionKey(const std::string& sessionKey);
     std::string GetTrustDeviceId() const;
     void SetTrustDeviceId(const std::string& trustDeviceId);
     uint32_t GetBindType() const;
@@ -65,10 +63,6 @@ public:
     void SetExtraData(const std::string& extraData);
     std::string GetBiz() const;
     void SetBiz(const std::string& biz);
-    std::string GetBenefitBusiness() const;
-    void SetBenefitBusiness(const std::string& benefitBusiness);
-    std::string GetTargetServiceId() const;
-    void SetTargetServiceId(const std::string& targetServiceId);
     std::string GetServiceId() const;
     void SetServiceId(const std::string& serviceId);
     /**
@@ -92,7 +86,6 @@ private:
     int64_t accessControlId_;
     int64_t accesserId_;
     int64_t accesseeId_;
-    std::string sessionKey_;
     uint32_t bindType_;
     uint32_t authenticationType_;
     uint32_t bindLevel_;
@@ -104,8 +97,6 @@ private:
     std::string deviceIdHash_;
     std::string extraData_;
     std::string biz_;
-    std::string benefitBusiness_;
-    std::string targetServiceId_;
     std::string serviceId_;
     int32_t accesserSessionKeyId_{-1};
     int64_t accesserSKTimeStamp_{0};

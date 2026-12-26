@@ -1962,7 +1962,7 @@ int32_t TrustProfileManager::IsAclExists(const AccessControlProfile &profile)
     std::shared_ptr<ResultSet> resultSet =
         GetResultSet(SELECT_ACCESS_CONTROL_TABLE_WHERE_ALL_EXCEPT_STATUS, std::vector<ValueObject>{
         ValueObject(profile.GetAccesserId()), ValueObject(profile.GetAccesseeId()),
-        ValueObject(profile.GetTrustDeviceId()), ValueObject(profile.GetSessionKey()),
+        ValueObject(profile.GetTrustDeviceId()),
         ValueObject(static_cast<int32_t>(profile.GetBindType())),
         ValueObject(static_cast<int32_t>(profile.GetAuthenticationType())),
         ValueObject(static_cast<int32_t>(profile.GetDeviceIdType())),

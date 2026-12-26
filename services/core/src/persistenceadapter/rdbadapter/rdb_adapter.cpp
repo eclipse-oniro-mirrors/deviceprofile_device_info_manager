@@ -52,6 +52,7 @@ namespace {
     constexpr char TAG[] = "rdbAdapter";
     constexpr char ACL_COLUMN_TYPE_TEXT[] = "TEXT";
     constexpr char ACL_COLUMN_TYPE_INTEGER[] = "INTEGER";
+    constexpr char ACL_LEGACY_SESSION_KEY_COLUMN[] = "sessionKey";
     // Key written by device_manager into accesser/accessee extraData; value is the device type.
     constexpr char ACL_DEVICE_TYPE_KEY[] = "deviceType";
     // DmDeviceType::DEVICE_TYPE_CAR = 0x83 in device_manager.
@@ -650,9 +651,24 @@ int32_t OpenCallback::UpgradeVersionThreeToFour(RdbStore &store)
 int32_t OpenCallback::RebuildIndexThreeToFour(RdbStore &store)
 {
     std::lock_guard<std::mutex> lock(rdbStoreMtx_);
+    // The legacy unique index still covers the reserved sessionKey column, so it must go first.
     if (store.ExecuteSql(DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL) != NativeRdb::E_OK) {
         HILOGE("delete old unique index to acl table failed");
         return DP_CREATE_UNIQUE_INDEX_FAIL;
+    }
+    // sessionKey was never written; drop it. The check keeps the step safe to retry.
+    int32_t errCode = DP_SUCCESS;
+    bool sessionKeyExists = ProfileUtils::IsExistColumn(store, ACCESS_CONTROL_TABLE, ACL_LEGACY_SESSION_KEY_COLUMN,
+        ACL_COLUMN_TYPE_TEXT, errCode);
+    if (errCode != DP_SUCCESS) {
+        HILOGE("check legacy sessionKey column failed, errCode : %{public}d", errCode);
+        return errCode;
+    }
+    if (sessionKeyExists) {
+        if (store.ExecuteSql(ALTER_TABLE_ACCESS_CONTROL_DROP_COLUMN_SESSION_KEY) != NativeRdb::E_OK) {
+            HILOGE("drop legacy sessionKey column failed");
+            return DP_CREATE_TABLE_FAIL;
+        }
     }
     if (store.ExecuteSql(CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL) != NativeRdb::E_OK) {
         HILOGE("create new unique index to acl table failed");
@@ -1044,8 +1060,6 @@ int32_t OpenCallback::AddAclColumnThreeToFour(RdbStore &store)
     std::lock_guard<std::mutex> lock(rdbStoreMtx_);
     const std::vector<std::tuple<std::string, std::string, std::string>> aclColumns = {
         { BIZ, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ },
-        { BENEFIT_BUSINESS, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS },
-        { TARGET_SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID },
         { SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
         { ACL_ACCESSER_SESSION_KEY_ID, ACL_COLUMN_TYPE_INTEGER,
             ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID },

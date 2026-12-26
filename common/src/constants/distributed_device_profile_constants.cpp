@@ -111,8 +111,6 @@ const std::string VALID_PERIOD = "validPeriod";
 const std::string LAST_AUTH_TIME = "lastAuthTime";
 const std::string EXTRA_DATA = "extraData";
 const std::string BIZ = "biz";
-const std::string BENEFIT_BUSINESS = "benefitBusiness";
-const std::string TARGET_SERVICE_ID = "targetServiceId";
 const std::string SERVICE_ID = "serviceId";
 const std::string ACL_ACCESSER_SESSION_KEY_ID = "accesserSessionKeyId";
 const std::string ACL_ACCESSER_SK_TIMESTAMP = "accesserSKTimeStamp";
@@ -303,7 +301,6 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_SQL = "CREATE TABLE IF NOT EXISTS 
     accesserId         INTEGER,\
     accesseeId         INTEGER,\
     trustDeviceId      TEXT,\
-    sessionKey         TEXT,\
     bindType           INTEGER,\
     authenticationType INTEGER,\
     deviceIdType       INTEGER,\
@@ -314,8 +311,6 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_SQL = "CREATE TABLE IF NOT EXISTS 
     bindLevel          INTEGER,\
     extraData          TEXT,\
     biz                TEXT,\
-    benefitBusiness    TEXT,\
-    targetServiceId    TEXT,\
     serviceId          TEXT,\
     accesserSessionKeyId INTEGER,\
     accesserSKTimeStamp INTEGER,\
@@ -370,7 +365,6 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL =
     accesserId,\
     accesseeId,\
     trustDeviceId,\
-    sessionKey,\
     bindType,\
     authenticationType,\
     deviceIdType,\
@@ -379,7 +373,7 @@ const std::string CREATE_ACCESS_CONTROL_TABLE_UNIQUE_INDEX_SQL =
     lastAuthTime,\
     bindLevel,\
     biz,\
-    targetServiceId,\
+    serviceId,\
     accesserSessionKeyId,\
     accesseeSessionKeyId);";
 const std::string CREATE_ACCESSER_TABLE_UNIQUE_INDEX_SQL =
@@ -453,12 +447,12 @@ const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_EXTRA_DATA =
     "ALTER TABLE access_control_table ADD COLUMN extraData TEXT DEFAULT ''";;
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ =
     "ALTER TABLE access_control_table ADD COLUMN biz TEXT DEFAULT ''";
-const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS =
-    "ALTER TABLE access_control_table ADD COLUMN benefitBusiness TEXT DEFAULT ''";
-const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID =
-    "ALTER TABLE access_control_table ADD COLUMN targetServiceId TEXT DEFAULT ''";
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID =
     "ALTER TABLE access_control_table ADD COLUMN serviceId TEXT DEFAULT ''";
+// sessionKey was a reserved column that was never written; it is dropped on upgrade and the
+// session key references live in accesserSessionKeyId / accesseeSessionKeyId instead.
+const std::string ALTER_TABLE_ACCESS_CONTROL_DROP_COLUMN_SESSION_KEY =
+    "ALTER TABLE access_control_table DROP COLUMN sessionKey";
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID =
     "ALTER TABLE access_control_table ADD COLUMN accesserSessionKeyId INTEGER DEFAULT -1";
 const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SK_TIMESTAMP =
@@ -573,7 +567,7 @@ const std::string SELECT_ACCESSEE_TABLE_WHERE_SESSIONKEYID =
     "SELECT * FROM accessee_table WHERE accesseeSessionKeyId = ? ";
 const std::string SELECT_ACCESS_CONTROL_TABLE_WHERE_ALL_EXCEPT_STATUS =
     "SELECT * FROM access_control_table WHERE accesserId = ? and accesseeId = ? and trustDeviceId = ? and \
-    sessionKey = ? and bindType = ? and authenticationType = ? and deviceIdType = ? and deviceIdHash = ? \
+    bindType = ? and authenticationType = ? and deviceIdType = ? and deviceIdHash = ? \
     and validPeriod = ? and lastAuthTime = ? and bindLevel = ? \
     and accesserSessionKeyId = ? and accesseeSessionKeyId = ? ";
 // The session key id now lives on the ACL row, so a subject is looked up without it and one

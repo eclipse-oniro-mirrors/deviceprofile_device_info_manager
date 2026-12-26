@@ -30,7 +30,6 @@ AccessControlProfile::AccessControlProfile()
     : accessControlId_(0),
     accesserId_(0),
     accesseeId_(0),
-    sessionKey_(""),
     bindType_(static_cast<uint32_t>(BindType::MIN)),
     authenticationType_(static_cast<uint32_t>(AuthenticationType::MIN)),
     bindLevel_(static_cast<uint32_t>(BindLevel::MIN)),
@@ -42,8 +41,6 @@ AccessControlProfile::AccessControlProfile()
     deviceIdHash_(""),
     extraData_(""),
     biz_(""),
-    benefitBusiness_(""),
-    targetServiceId_(""),
     serviceId_(""),
     accesser_({}),
     accessee_({})
@@ -78,16 +75,6 @@ int64_t AccessControlProfile::GetAccesseeId() const
 void AccessControlProfile::SetAccesseeId(int64_t accesseeId)
 {
     accesseeId_ = accesseeId;
-}
-
-std::string AccessControlProfile::GetSessionKey() const
-{
-    return sessionKey_;
-}
-
-void AccessControlProfile::SetSessionKey(const std::string &sessionKey)
-{
-    sessionKey_ = sessionKey;
 }
 
 std::string AccessControlProfile::GetTrustDeviceId() const
@@ -222,26 +209,6 @@ void AccessControlProfile::SetBiz(const std::string& biz)
     biz_ = biz;
 }
 
-std::string AccessControlProfile::GetBenefitBusiness() const
-{
-    return benefitBusiness_;
-}
-
-void AccessControlProfile::SetBenefitBusiness(const std::string& benefitBusiness)
-{
-    benefitBusiness_ = benefitBusiness;
-}
-
-std::string AccessControlProfile::GetTargetServiceId() const
-{
-    return targetServiceId_;
-}
-
-void AccessControlProfile::SetTargetServiceId(const std::string& targetServiceId)
-{
-    targetServiceId_ = targetServiceId;
-}
-
 std::string AccessControlProfile::GetServiceId() const
 {
     return serviceId_;
@@ -297,7 +264,6 @@ bool AccessControlProfile::Marshalling(MessageParcel& parcel) const
     WRITE_HELPER_RET(parcel, Int64, accessControlId_, false);
     WRITE_HELPER_RET(parcel, Int64, accesserId_, false);
     WRITE_HELPER_RET(parcel, Int64, accesseeId_, false);
-    WRITE_HELPER_RET(parcel, String, sessionKey_, false);
     WRITE_HELPER_RET(parcel, Uint32, bindType_, false);
     WRITE_HELPER_RET(parcel, Uint32, authenticationType_, false);
     WRITE_HELPER_RET(parcel, Uint32, bindLevel_, false);
@@ -309,8 +275,6 @@ bool AccessControlProfile::Marshalling(MessageParcel& parcel) const
     WRITE_HELPER_RET(parcel, String, deviceIdHash_, false);
     WRITE_HELPER_RET(parcel, String, extraData_, false);
     WRITE_HELPER_RET(parcel, String, biz_, false);
-    WRITE_HELPER_RET(parcel, String, benefitBusiness_, false);
-    WRITE_HELPER_RET(parcel, String, targetServiceId_, false);
     WRITE_HELPER_RET(parcel, String, serviceId_, false);
     accesser_.Marshalling(parcel);
     accessee_.Marshalling(parcel);
@@ -322,7 +286,6 @@ bool AccessControlProfile::UnMarshalling(MessageParcel& parcel)
     READ_HELPER_RET(parcel, Int64, accessControlId_, false);
     READ_HELPER_RET(parcel, Int64, accesserId_, false);
     READ_HELPER_RET(parcel, Int64, accesseeId_, false);
-    READ_HELPER_RET(parcel, String, sessionKey_, false);
     READ_HELPER_RET(parcel, Uint32, bindType_, false);
     READ_HELPER_RET(parcel, Uint32, authenticationType_, false);
     READ_HELPER_RET(parcel, Uint32, bindLevel_, false);
@@ -334,8 +297,6 @@ bool AccessControlProfile::UnMarshalling(MessageParcel& parcel)
     READ_HELPER_RET(parcel, String, deviceIdHash_, false);
     READ_HELPER_RET(parcel, String, extraData_, false);
     READ_HELPER_RET(parcel, String, biz_, false);
-    READ_HELPER_RET(parcel, String, benefitBusiness_, false);
-    READ_HELPER_RET(parcel, String, targetServiceId_, false);
     READ_HELPER_RET(parcel, String, serviceId_, false);
     accesser_.UnMarshalling(parcel);
     accessee_.UnMarshalling(parcel);
@@ -361,8 +322,6 @@ std::string AccessControlProfile::dump() const
     cJSON_AddStringToObject(json, DEVICE_ID_HASH.c_str(), deviceIdHash_.c_str());
     cJSON_AddStringToObject(json, EXTRA_DATA.c_str(), extraData_.c_str());
     cJSON_AddStringToObject(json, BIZ.c_str(), biz_.c_str());
-    cJSON_AddStringToObject(json, BENEFIT_BUSINESS.c_str(), benefitBusiness_.c_str());
-    cJSON_AddStringToObject(json, TARGET_SERVICE_ID.c_str(), targetServiceId_.c_str());
     cJSON_AddStringToObject(json, SERVICE_ID.c_str(), serviceId_.c_str());
     cJSON_AddNumberToObject(json, ACL_ACCESSER_SESSION_KEY_ID.c_str(), accesserSessionKeyId_);
     cJSON_AddNumberToObject(json, ACL_ACCESSEE_SESSION_KEY_ID.c_str(), accesseeSessionKeyId_);

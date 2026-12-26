@@ -388,15 +388,12 @@ int32_t ProfileUtils::AccessControlProfileToEntries(const AccessControlProfile& 
     values.PutInt(DEVICE_ID_TYPE, profile.GetDeviceIdType());
     values.PutString(DEVICE_ID_HASH, profile.GetDeviceIdHash());
     values.PutInt(BIND_TYPE, profile.GetBindType());
-    values.PutString(SESSION_KEY, profile.GetSessionKey());
     values.PutLong(LAST_AUTH_TIME, profile.GetLastAuthTime());
     values.PutLong(VALID_PERIOD, profile.GetValidPeriod());
     values.PutInt(STATUS, profile.GetStatus());
     values.PutInt(BIND_LEVEL, profile.GetBindLevel());
     values.PutString(EXTRA_DATA, profile.GetExtraData());
     values.PutString(BIZ, profile.GetBiz());
-    values.PutString(BENEFIT_BUSINESS, profile.GetBenefitBusiness());
-    values.PutString(TARGET_SERVICE_ID, profile.GetTargetServiceId());
     values.PutString(SERVICE_ID, profile.GetServiceId());
     // The session key belongs to the relationship, not to the subject, so both session key
     // references are stored on the ACL row. One accesser/accessee row then serves every
@@ -584,9 +581,6 @@ int32_t ProfileUtils::EntriesToAccessControlProfile(const ValuesBucket& values, 
     }
     if (GetLongValue(values, ACCESSEE_ID, int64Value)) {
         profile.SetAccesseeId(int64Value);
-    }
-    if (GetStringValue(values, SESSION_KEY, strValue)) {
-        profile.SetSessionKey(strValue);
     }
     if (GetIntValue(values, BIND_TYPE, intValue)) {
         profile.SetBindType(intValue);
@@ -1285,7 +1279,6 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     int64_t accesserId = rowEntity.Get(ACCESSER_ID);
     int64_t accesseeId = rowEntity.Get(ACCESSEE_ID);
     std::string trustDeviceId = rowEntity.Get(TRUST_DEVICE_ID);
-    std::string sessionKey = rowEntity.Get(SESSION_KEY);
     int32_t bindType = rowEntity.Get(BIND_TYPE);
     int32_t authenticationType = rowEntity.Get(AUTHENTICATION_TYPE);
     int32_t deviceIdType = rowEntity.Get(DEVICE_ID_TYPE);
@@ -1296,15 +1289,12 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     int32_t bindLevel = rowEntity.Get(BIND_LEVEL);
     std::string extraData = rowEntity.Get(EXTRA_DATA);
     std::string biz = rowEntity.Get(BIZ);
-    std::string benefitBusiness = rowEntity.Get(BENEFIT_BUSINESS);
-    std::string targetServiceId = rowEntity.Get(TARGET_SERVICE_ID);
     std::string serviceId = rowEntity.Get(SERVICE_ID);
 
     accessControlProfile.SetAccessControlId(accessControlId);
     accessControlProfile.SetAccesserId(accesserId);
     accessControlProfile.SetAccesseeId(accesseeId);
     accessControlProfile.SetTrustDeviceId(trustDeviceId);
-    accessControlProfile.SetSessionKey(sessionKey);
     accessControlProfile.SetBindType(bindType);
     accessControlProfile.SetAuthenticationType(authenticationType);
     accessControlProfile.SetDeviceIdType(deviceIdType);
@@ -1315,8 +1305,6 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     accessControlProfile.SetBindLevel(bindLevel);
     accessControlProfile.SetExtraData(extraData);
     accessControlProfile.SetBiz(biz);
-    accessControlProfile.SetBenefitBusiness(benefitBusiness);
-    accessControlProfile.SetTargetServiceId(targetServiceId);
     accessControlProfile.SetServiceId(serviceId);
     // Session key references are stored on the ACL row and are re-attached to the subject
     // objects when the profile is assembled (see ConvertToAccessControlProfiles).

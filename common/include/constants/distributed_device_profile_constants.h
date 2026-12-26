@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2023-2026 Huawei Device Co., Ltd.
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -160,8 +160,6 @@ extern const std::string VALID_PERIOD;
 extern const std::string LAST_AUTH_TIME;
 extern const std::string EXTRA_DATA;
 extern const std::string BIZ;
-extern const std::string BENEFIT_BUSINESS;
-extern const std::string TARGET_SERVICE_ID;
 extern const std::string SERVICE_ID;
 extern const std::string ACL_ACCESSER_SESSION_KEY_ID;
 extern const std::string ACL_ACCESSER_SK_TIMESTAMP;
@@ -410,9 +408,8 @@ extern const std::string DROP_OLD_UNIQUE_INDEX_ON_ACEE;
 extern const std::string DROP_OLD_UNIQUE_INDEX_ON_ACCESS_CONTROL;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_EXTRA_DATA;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ;
-extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BENEFIT_BUSINESS;
-extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_TARGET_SERVICE_ID;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID;
+extern const std::string ALTER_TABLE_ACCESS_CONTROL_DROP_COLUMN_SESSION_KEY;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SK_TIMESTAMP;
 extern const std::string ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSEE_SESSION_KEY_ID;
