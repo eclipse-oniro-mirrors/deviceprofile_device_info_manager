@@ -322,7 +322,7 @@ std::string AccessControlProfile::dump() const
     cJSON_AddStringToObject(json, DEVICE_ID_HASH.c_str(), deviceIdHash_.c_str());
     cJSON_AddStringToObject(json, EXTRA_DATA.c_str(), extraData_.c_str());
     cJSON_AddStringToObject(json, BIZ.c_str(), biz_.c_str());
-    cJSON_AddStringToObject(json, SERVICE_ID.c_str(), serviceId_.c_str());
+    cJSON_AddStringToObject(json, ACL_SERVICE_ID.c_str(), serviceId_.c_str());
     cJSON_AddNumberToObject(json, ACL_ACCESSER_SESSION_KEY_ID.c_str(), accesserSessionKeyId_);
     cJSON_AddNumberToObject(json, ACL_ACCESSEE_SESSION_KEY_ID.c_str(), accesseeSessionKeyId_);
     char* jsonChars = cJSON_PrintUnformatted(json);

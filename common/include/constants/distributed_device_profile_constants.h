@@ -160,7 +160,7 @@ extern const std::string VALID_PERIOD;
 extern const std::string LAST_AUTH_TIME;
 extern const std::string EXTRA_DATA;
 extern const std::string BIZ;
-extern const std::string SERVICE_ID;
+extern const std::string ACL_SERVICE_ID;
 extern const std::string ACL_ACCESSER_SESSION_KEY_ID;
 extern const std::string ACL_ACCESSER_SK_TIMESTAMP;
 extern const std::string ACL_ACCESSEE_SESSION_KEY_ID;

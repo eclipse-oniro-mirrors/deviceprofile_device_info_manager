@@ -394,7 +394,7 @@ int32_t ProfileUtils::AccessControlProfileToEntries(const AccessControlProfile& 
     values.PutInt(BIND_LEVEL, profile.GetBindLevel());
     values.PutString(EXTRA_DATA, profile.GetExtraData());
     values.PutString(BIZ, profile.GetBiz());
-    values.PutString(SERVICE_ID, profile.GetServiceId());
+    values.PutString(ACL_SERVICE_ID, profile.GetServiceId());
     // The session key belongs to the relationship, not to the subject, so both session key
     // references are stored on the ACL row. One accesser/accessee row then serves every
     // relationship of that subject.
@@ -1289,7 +1289,7 @@ int32_t ProfileUtils::ConvertToAccessControlProfile(
     int32_t bindLevel = rowEntity.Get(BIND_LEVEL);
     std::string extraData = rowEntity.Get(EXTRA_DATA);
     std::string biz = rowEntity.Get(BIZ);
-    std::string serviceId = rowEntity.Get(SERVICE_ID);
+    std::string serviceId = rowEntity.Get(ACL_SERVICE_ID);
 
     accessControlProfile.SetAccessControlId(accessControlId);
     accessControlProfile.SetAccesserId(accesserId);

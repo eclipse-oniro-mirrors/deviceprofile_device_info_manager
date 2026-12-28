@@ -1060,7 +1060,7 @@ int32_t OpenCallback::AddAclColumnThreeToFour(RdbStore &store)
     std::lock_guard<std::mutex> lock(rdbStoreMtx_);
     const std::vector<std::tuple<std::string, std::string, std::string>> aclColumns = {
         { BIZ, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_BIZ },
-        { SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
+        { ACL_SERVICE_ID, ACL_COLUMN_TYPE_TEXT, ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_SERVICE_ID },
         { ACL_ACCESSER_SESSION_KEY_ID, ACL_COLUMN_TYPE_INTEGER,
             ALTER_TABLE_ACCESS_CONTROL_ADD_COLUMN_ACCESSER_SESSION_KEY_ID },
         { ACL_ACCESSER_SK_TIMESTAMP, ACL_COLUMN_TYPE_INTEGER,
@@ -1120,7 +1120,7 @@ int32_t OpenCallback::BackfillServiceIdColumn(RdbStore &store)
             continue;
         }
         ValuesBucket values;
-        values.PutString(SERVICE_ID, serviceId);
+        values.PutString(ACL_SERVICE_ID, serviceId);
         int32_t changedRows = 0;
         int32_t ret = store.Update(changedRows, ACCESS_CONTROL_TABLE, values, ACCESSCONTROLID_EQUAL_CONDITION,
             std::vector<ValueObject> { ValueObject(accessControlId) });
@@ -1149,7 +1149,7 @@ std::string OpenCallback::ParseServiceIdFromExtraData(const std::string& extraDa
         }
         return "";
     }
-    cJSON* serviceIdItem = cJSON_GetObjectItemCaseSensitive(json, SERVICE_ID.c_str());
+    cJSON* serviceIdItem = cJSON_GetObjectItemCaseSensitive(json, ACL_SERVICE_ID.c_str());
     std::string serviceId;
     if (serviceIdItem != nullptr && !cJSON_IsInvalid(serviceIdItem)) {
         if (cJSON_IsString(serviceIdItem) && (serviceIdItem->valuestring != nullptr)) {
