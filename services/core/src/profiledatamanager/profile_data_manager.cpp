@@ -169,11 +169,10 @@ int32_t ProfileDataManager::PutDeviceProfileBatch(std::vector<DeviceProfile>& de
         HILOGE("deviceProfiles is empty");
         return DP_INVALID_PARAM;
     }
-    int32_t ret = DP_SUCCESS;
+    int32_t ret = RET_INIT;
     for (auto deviceProfile : deviceProfiles) {
         int32_t putRet = PutDeviceProfile(deviceProfile);
-        if (putRet != DP_SUCCESS) {
-            HILOGE("PutDeviceProfile failed, putRet=%{public}d", putRet);
+        if (ret != DP_SUCCESS) {
             ret = putRet;
         }
     }

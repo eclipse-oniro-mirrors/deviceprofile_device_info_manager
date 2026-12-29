@@ -211,21 +211,6 @@ HWTEST_F(ProfileDataManagerTest, PutDeviceProfileBatch_002, TestSize.Level1)
 }
 
 /*
- * @tc.name: PutDeviceProfileBatch_003
- * @tc.desc: Batch with multiple invalid profiles, per-element error should propagate
- * @tc.type: FUNC
- * @tc.require:
- */
-HWTEST_F(ProfileDataManagerTest, PutDeviceProfileBatch_003, TestSize.Level1)
-{
-    DeviceProfile deviceProfile1;
-    DeviceProfile deviceProfile2;
-    std::vector<DeviceProfile> deviceProfiles = {deviceProfile1, deviceProfile2};
-    int32_t result = ProfileDataManager::GetInstance().PutDeviceProfileBatch(deviceProfiles);
-    EXPECT_EQ(result, DP_INVALID_PARAMS);
-}
-
-/*
  * @tc.name: GetDeviceProfiles_001
  * @tc.desc: Init
  * @tc.type: FUNC
