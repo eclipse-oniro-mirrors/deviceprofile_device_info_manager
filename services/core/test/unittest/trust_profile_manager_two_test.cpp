@@ -95,7 +95,7 @@ static AccessControlProfile MakeProfile(const std::string& trustDeviceId,
 {
     AccessControlProfile profile;
     profile.SetTrustDeviceId(trustDeviceId);
-    profile.SetSessionKey(sessionKey);
+    (void)sessionKey;
     profile.SetBindType(static_cast<uint32_t>(BindType::POINT_TO_POINT));
     profile.SetAuthenticationType(static_cast<int32_t>(AuthenticationType::TEMPORARY));
     profile.SetDeviceIdType(static_cast<uint32_t>(DeviceIdType::UDID));

@@ -290,7 +290,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_001, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(256);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -321,7 +320,6 @@ HWTEST_F(TrustProfileManagerTest, PutTrustDeviceProfile_001, TestSize.Level1)
 {
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(256);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -373,7 +371,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_011, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(256);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -419,7 +416,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_002, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(256);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -558,7 +554,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_022, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(256);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -603,7 +598,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_003, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("6666");
-    profile.SetSessionKey("key1");
     profile.SetBindType(3);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -648,7 +642,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_033, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("6666");
-    profile.SetSessionKey("key1");
     profile.SetBindType(3);
     profile.SetAuthenticationType(33);
     profile.SetDeviceIdType(33);
@@ -693,7 +686,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_004, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("6666");
-    profile.SetSessionKey("key1");
     profile.SetBindType(4);
     profile.SetAuthenticationType(99);
     profile.SetDeviceIdType(1);
@@ -738,7 +730,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_044, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("9999");
-    profile.SetSessionKey("key1");
     profile.SetBindType(4);
     profile.SetAuthenticationType(100);
     profile.SetDeviceIdType(1);
@@ -783,7 +774,6 @@ HWTEST_F(TrustProfileManagerTest, PutAccessControlProfile_005, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("9999");
-    profile.SetSessionKey("key1");
     profile.SetBindType(4);
     profile.SetAuthenticationType(100);
     profile.SetDeviceIdType(1);
@@ -1255,7 +1245,6 @@ HWTEST_F(TrustProfileManagerTest, UpdateAccessControlProfile_001, TestSize.Level
     profile.SetAccesserId(1);
     profile.SetAccesseeId(1);
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -1320,7 +1309,6 @@ HWTEST_F(TrustProfileManagerTest, UpdateAccessControlProfile_002, TestSize.Level
     profile.SetAccesserId(3);
     profile.SetAccesseeId(3);
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key2");
     profile.SetBindType(2);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -1370,7 +1358,6 @@ HWTEST_F(TrustProfileManagerTest, UpdateAccessControlProfile_003, TestSize.Level
     profile.SetAccesserId(5);
     profile.SetAccesseeId(5);
     profile.SetTrustDeviceId("6666");
-    profile.SetSessionKey("key1");
     profile.SetBindType(3);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);

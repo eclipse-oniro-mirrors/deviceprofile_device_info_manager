@@ -173,7 +173,6 @@ HWTEST_F(DistributedDeviceProfileClientRdbTest, PutAccessControlProfile_001, Tes
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("6666");
-    profile.SetSessionKey("key1");
     profile.SetBindType(4);
     profile.SetAuthenticationType(99);
     profile.SetDeviceIdType(1);

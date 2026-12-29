@@ -309,7 +309,6 @@ HWTEST_F(ProfileUtilsTest, AccessControlProfileTranslateEntries001, TestSize.Lev
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -359,7 +358,6 @@ HWTEST_F(ProfileUtilsTest, AccessControlProfileTranslateEntries002, TestSize.Lev
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("1234567");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -415,7 +413,6 @@ HWTEST_F(ProfileUtilsTest, AccesserTranslateEntries001, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -471,7 +468,6 @@ HWTEST_F(ProfileUtilsTest, AccesseeTranslateEntries001, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -567,7 +563,6 @@ HWTEST_F(ProfileUtilsTest, AccesserTranslateEntries002, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
@@ -617,7 +612,6 @@ HWTEST_F(ProfileUtilsTest, AccesseeTranslateEntries002, TestSize.Level1)
 
     AccessControlProfile profile;
     profile.SetTrustDeviceId("123456");
-    profile.SetSessionKey("key1");
     profile.SetBindType(1);
     profile.SetAuthenticationType(1);
     profile.SetDeviceIdType(1);
