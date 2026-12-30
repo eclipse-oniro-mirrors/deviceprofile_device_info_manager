@@ -363,10 +363,11 @@ int32_t DistributedDeviceProfileServiceNew::DestroyUnloadHandler()
 
 int32_t DistributedDeviceProfileServiceNew::PutAccessControlProfile(const AccessControlProfile& accessControlProfile)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(PUT_ACCESS_CONTROL_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface PutAccessControlProfile");
     int32_t ret = TrustProfileManager::GetInstance().PutAccessControlProfile(accessControlProfile);
     DpRadarHelper::GetInstance().ReportPutAclProfile(ret, accessControlProfile);
     return ret;
@@ -374,10 +375,11 @@ int32_t DistributedDeviceProfileServiceNew::PutAccessControlProfile(const Access
 
 int32_t DistributedDeviceProfileServiceNew::UpdateAccessControlProfile(const AccessControlProfile& accessControlProfile)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(UPDATE_ACCESS_CONTROL_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface UpdateAccessControlProfile");
     int32_t ret = TrustProfileManager::GetInstance().UpdateAccessControlProfile(accessControlProfile);
     DpRadarHelper::GetInstance().ReportUpdateAclProfile(ret, accessControlProfile);
     return ret;
@@ -431,10 +433,11 @@ int32_t DistributedDeviceProfileServiceNew::DeleteDeviceProfileBatch(std::vector
 int32_t DistributedDeviceProfileServiceNew::GetTrustDeviceProfile(const std::string& deviceId,
     TrustDeviceProfile& trustDeviceProfile)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_TRUST_DEVICE_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetTrustDeviceProfile");
     int32_t ret = TrustProfileManager::GetInstance().GetTrustDeviceProfile(deviceId, trustDeviceProfile);
     DpRadarHelper::GetInstance().ReportGetTrustProfile(ret, deviceId, trustDeviceProfile);
     return ret;
@@ -443,10 +446,11 @@ int32_t DistributedDeviceProfileServiceNew::GetTrustDeviceProfile(const std::str
 int32_t DistributedDeviceProfileServiceNew::GetAllTrustDeviceProfile(
     std::vector<TrustDeviceProfile>& trustDeviceProfiles)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_ALL_TRUST_DEVICE_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetAllTrustDeviceProfile");
     int32_t ret = TrustProfileManager::GetInstance().GetAllTrustDeviceProfile(trustDeviceProfiles);
     DpRadarHelper::GetInstance().ReportGetAllTrustProfile(ret, trustDeviceProfiles);
     return ret;
@@ -455,10 +459,11 @@ int32_t DistributedDeviceProfileServiceNew::GetAllTrustDeviceProfile(
 int32_t DistributedDeviceProfileServiceNew::GetAccessControlProfile(std::map<std::string, std::string> queryParams,
     std::vector<AccessControlProfile>& accessControlProfiles)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_ACCESS_CONTROL_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetAccessControlProfile");
     int32_t ret = TrustProfileManager::GetInstance().GetAccessControlProfile(queryParams, accessControlProfiles);
     DpRadarHelper::GetInstance().ReportGetAclProfile(ret, accessControlProfiles);
     return ret;
@@ -467,10 +472,11 @@ int32_t DistributedDeviceProfileServiceNew::GetAccessControlProfile(std::map<std
 int32_t DistributedDeviceProfileServiceNew::GetAllAccessControlProfile(
     std::vector<AccessControlProfile>& accessControlProfiles)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_ALL_ACCESS_CONTROL_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetAllAccessControlProfile");
     int32_t ret = TrustProfileManager::GetInstance().GetAllAccessControlProfile(accessControlProfiles);
     DpRadarHelper::GetInstance().ReportGetAllAclProfile(ret, accessControlProfiles);
     return ret;
@@ -479,10 +485,11 @@ int32_t DistributedDeviceProfileServiceNew::GetAllAccessControlProfile(
 int32_t DistributedDeviceProfileServiceNew::GetAllAclIncludeLnnAcl(
     std::vector<AccessControlProfile>& accessControlProfiles)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_ALL_ACL_INCLUDE_LNN_ACL)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetAllAclIncludeLnnAcl");
     int32_t ret = TrustProfileManager::GetInstance().GetAllAclIncludeLnnAcl(accessControlProfiles);
     DpRadarHelper::GetInstance().ReportGetAllAclProfile(ret, accessControlProfiles);
     return ret;
@@ -490,10 +497,11 @@ int32_t DistributedDeviceProfileServiceNew::GetAllAclIncludeLnnAcl(
 
 int32_t DistributedDeviceProfileServiceNew::DeleteAccessControlProfile(int32_t accessControlId)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(DELETE_ACCESS_CONTROL_PROFILE)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface DeleteAccessControlProfile");
     int32_t ret = TrustProfileManager::GetInstance().DeleteAccessControlProfile(accessControlId);
     DpRadarHelper::GetInstance().ReportDeleteAclProfile(ret);
     return ret;
@@ -502,10 +510,11 @@ int32_t DistributedDeviceProfileServiceNew::DeleteAccessControlProfile(int32_t a
 int32_t DistributedDeviceProfileServiceNew::PutSessionKey(uint32_t userId,
     const std::vector<uint8_t>& sessionKey, int32_t& sessionKeyId)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(PUT_SESSION_KEY)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface PutSessionKey");
     int32_t ret = SessionKeyManager::GetInstance().PutSessionKey(userId, sessionKey, sessionKeyId);
     return ret;
 }
@@ -513,20 +522,22 @@ int32_t DistributedDeviceProfileServiceNew::PutSessionKey(uint32_t userId,
 int32_t DistributedDeviceProfileServiceNew::GetSessionKey(uint32_t userId,
     int32_t sessionKeyId, std::vector<uint8_t>& sessionKey)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_SESSION_KEY)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetSessionKey");
     int32_t ret = SessionKeyManager::GetInstance().GetSessionKey(userId, sessionKeyId, sessionKey);
     return ret;
 }
 
 int32_t DistributedDeviceProfileServiceNew::GetSessionKey(int32_t sessionKeyId, std::vector<uint8_t>& sessionKey)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(GET_SESSION_KEY)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface GetSessionKey");
     int32_t ret = SessionKeyManager::GetInstance().GetSessionKey(sessionKeyId, sessionKey);
     return ret;
 }
@@ -534,20 +545,22 @@ int32_t DistributedDeviceProfileServiceNew::GetSessionKey(int32_t sessionKeyId, 
 int32_t DistributedDeviceProfileServiceNew::UpdateSessionKey(
     uint32_t userId, int32_t sessionKeyId, const std::vector<uint8_t>& sessionKey)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(UPDATE_SESSION_KEY)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface UpdateSessionKey");
     int32_t ret = SessionKeyManager::GetInstance().UpdateSessionKey(userId, sessionKeyId, sessionKey);
     return ret;
 }
 
 int32_t DistributedDeviceProfileServiceNew::DeleteSessionKey(uint32_t userId, int32_t sessionKeyId)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(DELETE_SESSION_KEY)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("the caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface DeleteSessionKey");
     int32_t ret = SessionKeyManager::GetInstance().DeleteSessionKey(userId, sessionKeyId);
     return ret;
 }
@@ -1389,10 +1402,11 @@ int32_t DistributedDeviceProfileServiceNew::NotifyPinCodeInvalid(const LocalServ
 
 int32_t DistributedDeviceProfileServiceNew::PutAllTrustedDevices(const std::vector<TrustedDeviceInfo> deviceInfos)
 {
-    if (!PermissionManager::GetInstance().IsCallerTrust(PUT_ALL_TRUSTED_DEVICES)) {
+    if (!PermissionManager::GetInstance().CheckCallerPermission()) {
         HILOGE("this caller is permission denied!");
         return DP_PERMISSION_DENIED;
     }
+    HILOGD("CheckCallerPermission success interface PutAllTrustedDevices");
     return ProfileCache::GetInstance().AddAllTrustedDevices(deviceInfos);
 }
 

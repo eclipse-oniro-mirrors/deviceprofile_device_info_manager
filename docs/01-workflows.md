@@ -81,11 +81,11 @@
 
 ## 6. PutAccessControlProfile（ACL 四表级联写入）
 
-**前置：** 调用方在 `PUT_ACCESS_CONTROL_PROFILE` 受信列表（`IsCallerTrust`）；本地 RDB 可访问；4 表已建。
+**前置：** 调用方通过 `CheckCallerPermission` 校验（native token + `ohos.permission.ACCESS_SERVICE_DP`）；本地 RDB 可访问；4 表已建。
 
 **严格时序：**
 
-1. `PutAccessControlProfileInner` → `PermissionManager::IsCallerTrust(PUT_ACCESS_CONTROL_PROFILE)` — `distributed_device_profile_service_new.cpp:362`
+1. `PutAccessControlProfileInner` → `PermissionManager::CheckCallerPermission()` → 未授权返回 `DP_PERMISSION_DENIED`(98566155) — `distributed_device_profile_service_new.cpp:366`
 2. `TrustProfileManager::PutAccessControlProfile` — `trust_profile_manager.cpp:111`
 3. `CheckDeviceIdAndUserIdExists` 扫描匹配 — `:2010`
 4. `SetAccessControlProfileId` 分配 ID — `:1619`
@@ -255,15 +255,15 @@
 
 ## 16. PutSessionKey（Asset 加密存储）
 
-**前置：** 调用方在 `PUT_SESSION_KEY` 受信列表；Asset 可访问性 `SEC_ASSET_ACCESSIBILITY_DEVICE_FIRST_UNLOCKED`。
+**前置：** 调用方通过 `CheckCallerPermission` 校验（native token + `ohos.permission.ACCESS_SERVICE_DP`）；Asset 锁屏约束属性取「设备经用户解锁后方可读取」（取值见 `session_key_manager.cpp:46`）。
 
 **严格时序：**
 
-1. `PutSessionKeyInner` → `PermissionManager::IsCallerTrust(PUT_SESSION_KEY)` → 不受信返回 `DP_PERMISSION_DENIED`(98566155) — `distributed_device_profile_service_new.cpp`
+1. `PutSessionKeyInner` → `PermissionManager::CheckCallerPermission()` → 未授权返回 `DP_PERMISSION_DENIED`(98566155) — `distributed_device_profile_service_new.cpp`
 2. `SessionKeyManager::PutSessionKey` — `services/core/src/sessionkeymanager/session_key_manager.cpp`
 3. 参数校验：`userId==0` 或 sessionKey 空或 `size > MAX_SESSIONKEY_SIZE(8192)` → `DP_INVALID_PARAMS`(98566144) — 同上
 4. `GeneratedSessionKeyId`（随机 int32_t，`GetSessionKey` 碰撞检测循环） — 同上
-5. 构建 Asset 属性数组 `[ALIAS, USER_ID, SECRET, ACCESSIBILITY]` — 同上
+5. 构建 Asset 属性数组（ALIAS、USER_ID、SECRET、锁屏约束属性，实际 tag 常量见 `session_key_manager.cpp:48-53`） — 同上
 6. `AssetAdapter::PutAsset(attr, count)` — `services/core/src/persistenceadapter/assetadapter/asset_adapter.cpp`
 7. 返回 `DP_SUCCESS` + sessionKeyId
 
